@@ -15,7 +15,7 @@ export default function VisionMission({ company = {} }) {
   return (
     <section
       id="about"
-      className="py-14 sm:py-20 md:py-28 border-t border-slate-200/80 dark:border-slate-800/80 bg-white dark:bg-[#070B16] tech-grid-bg relative overflow-hidden"
+      className="py-10 sm:py-16 md:py-24 border-t border-slate-200/80 dark:border-slate-800/80 bg-white dark:bg-[#070B16] tech-grid-bg relative overflow-hidden"
     >
       <div id="vision-mission" className="absolute -top-24 pointer-events-none" />
 
