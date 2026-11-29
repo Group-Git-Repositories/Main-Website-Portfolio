@@ -117,11 +117,11 @@ export default function Hero({ hero, company, onOpenQuote }) {
     >
       {/* =========================================================================
           BACKGROUND CAROUSEL
-          - Mobile: Minimized to top area (h-[195px]-h-[205px]), strictly above the subheadline text
+          - Mobile: Extends down to the top edge of the CTA buttons (h-[285px]-h-[295px])
           - Desktop: Full-height right-side showcase lowered slightly so top elements are fully visible
           ========================================================================= */}
       <div
-        className="absolute top-0 inset-x-0 h-[195px] xs:h-[205px] sm:h-[230px] md:h-[260px] lg:top-3 lg:h-[calc(100%-1rem)] pointer-events-none select-none overflow-hidden"
+        className="absolute top-0 inset-x-0 h-[285px] xs:h-[295px] sm:h-[310px] md:h-[330px] lg:top-3 lg:h-[calc(100%-1rem)] pointer-events-none select-none overflow-hidden"
         aria-hidden="true"
       >
         {/* LIGHT THEME SLIDES */}
@@ -140,18 +140,19 @@ export default function Hero({ hero, company, onOpenQuote }) {
                 alt={slide.alt}
                 fill
                 priority={idx === 0}
-                className="object-cover object-[92%_top] sm:object-[86%_center] lg:object-[right_15%]"
+                loading={idx === 0 ? undefined : 'eager'}
+                className="object-cover object-[85%_20%] sm:object-[84%_center] lg:object-[right_15%]"
                 sizes="100vw"
               />
             </div>
           ))}
 
-          {/* Gentle left fade (leaves the right image clearly visible) */}
-          <div className="absolute inset-0 z-20 bg-gradient-to-r from-white/80 via-white/30 to-transparent w-full lg:w-3/5" />
+          {/* Gentle left fade (leaves the right image clearly visible while keeping overlapping text crisp) */}
+          <div className="absolute inset-0 z-20 bg-gradient-to-r from-white/90 via-white/55 to-transparent w-full lg:w-3/5" />
           
-          {/* Top & Bottom Edge Blending (Fades cleanly to solid background before subheadline) */}
+          {/* Top & Bottom Edge Blending (Fades cleanly to solid background at the CTA buttons) */}
           <div className="absolute top-0 inset-x-0 h-8 sm:h-12 lg:h-8 z-20 bg-gradient-to-b from-white to-transparent" />
-          <div className="absolute bottom-0 inset-x-0 h-14 sm:h-20 z-20 bg-gradient-to-t from-white to-transparent" />
+          <div className="absolute bottom-0 inset-x-0 h-20 z-20 bg-gradient-to-t from-white via-white/60 lg:via-transparent to-transparent" />
         </div>
 
         {/* DARK THEME SLIDES */}
@@ -170,16 +171,17 @@ export default function Hero({ hero, company, onOpenQuote }) {
                 alt={slide.alt}
                 fill
                 priority={idx === 0}
-                className="object-cover object-[92%_top] sm:object-[86%_center] lg:object-[right_15%]"
+                loading={idx === 0 ? undefined : 'eager'}
+                className="object-cover object-[85%_20%] sm:object-[84%_center] lg:object-[right_15%]"
                 sizes="100vw"
               />
             </div>
           ))}
 
-          {/* Gentle left fade (leaves the right image clearly visible) */}
-          <div className="absolute inset-0 z-20 bg-gradient-to-r from-[#070B16]/80 via-[#070B16]/25 to-transparent w-full lg:w-3/5" />
+          {/* Gentle left fade (leaves the right image clearly visible while keeping overlapping text crisp) */}
+          <div className="absolute inset-0 z-20 bg-gradient-to-r from-[#070B16]/85 via-[#070B16]/40 to-transparent w-full lg:w-3/5" />
           
-          {/* Top & Bottom Edge Blending (Fades cleanly to solid background before subheadline) */}
+          {/* Top & Bottom Edge Blending (Fades cleanly to solid background at the CTA buttons) */}
           <div className="absolute top-0 inset-x-0 h-8 sm:h-12 lg:h-8 z-20 bg-gradient-to-b from-[#070B16] to-transparent" />
           <div className="absolute bottom-0 inset-x-0 h-14 sm:h-20 z-20 bg-gradient-to-t from-[#070B16] to-transparent" />
         </div>
@@ -196,17 +198,19 @@ export default function Hero({ hero, company, onOpenQuote }) {
               ------------------------------------------------------------- */}
           <div className="lg:col-span-7 xl:col-span-6 max-w-2xl">
             
-            {/* Title: Rendered only on the left side on mobile (max-w-[55%]) without shrinking font size */}
-            <h1 className="max-w-[55%] xs:max-w-[58%] sm:max-w-[65%] lg:max-w-none text-[1.65rem] xs:text-2xl sm:text-3xl md:text-4xl lg:text-[2.65rem] xl:text-[3.25rem] font-extrabold tracking-tight text-slate-900 dark:text-white leading-[1.12] mb-3 sm:mb-4">
-              Boost Your Restaurant Sales With Instant{' '}
-              <span className="bg-gradient-to-r from-cyan-600 to-teal-500 dark:from-cyan-400 dark:to-teal-300 bg-clip-text text-transparent">
-                Digital Menus
-              </span>{' '}
-              & Websites
-            </h1>
+            {/* Title: Larger on mobile and extending into the middle to lightly overlap the background image */}
+            <div className="min-h-[165px] xs:min-h-[175px] sm:min-h-[195px] lg:min-h-0 flex items-center lg:block mb-3 sm:mb-4">
+              <h1 className="max-w-[78%] xs:max-w-[80%] sm:max-w-[82%] lg:max-w-none text-[1.9rem] xs:text-[2.05rem] sm:text-4xl md:text-4xl lg:text-[2.65rem] xl:text-[3.25rem] font-extrabold tracking-tight text-slate-900 dark:text-white leading-[1.12]">
+                Boost Your Restaurant Sales With Instant{' '}
+                <span className="bg-gradient-to-r from-cyan-600 to-teal-500 dark:from-cyan-400 dark:to-teal-300 bg-clip-text text-transparent">
+                  Digital Menus
+                </span>{' '}
+                & Websites
+              </h1>
+            </div>
 
-            {/* Subheadline: Completely below the background image (the image does not touch it) */}
-            <p className="text-xs sm:text-sm lg:text-base text-slate-600 dark:text-slate-300 font-normal leading-relaxed mb-4 sm:mb-5 max-w-xl pt-1 sm:pt-0">
+            {/* Subheadline */}
+            <p className="text-xs sm:text-sm lg:text-base text-slate-800 sm:text-slate-600 dark:text-slate-200 sm:dark:text-slate-300 font-normal leading-relaxed mb-4 sm:mb-5 max-w-xl pt-1 sm:pt-0">
               {subheadline}
             </p>
 
