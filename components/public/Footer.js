@@ -76,8 +76,13 @@ export default function Footer({ company }) {
                 </a>
               </li>
               <li>
+                <a href="#process" className="hover:text-cyan-400 transition-colors py-1 inline-block text-sm">
+                  How It Works
+                </a>
+              </li>
+              <li>
                 <a href="#pricing" className="hover:text-cyan-400 transition-colors py-1 inline-block text-sm">
-                  Pricing Packages
+                  Website Packages
                 </a>
               </li>
               <li>

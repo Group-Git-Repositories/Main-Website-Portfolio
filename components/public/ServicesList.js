@@ -57,31 +57,25 @@ export default function ServicesList({ services = [], onOpenQuote }) {
                 </div>
 
                 <div className="pt-6 border-t border-slate-100 dark:border-slate-800 flex items-center justify-between gap-3">
-                  <div>
-                    <span className="text-[10px] font-mono text-slate-400 uppercase tracking-wider block">Starting at</span>
-                    <div className="text-base sm:text-xl font-bold text-slate-900 dark:text-white">
-                      {srv.startingPrice}
+                  {srv.turnaround ? (
+                    <div className="flex items-center gap-1.5 text-xs font-mono text-slate-500 dark:text-slate-400">
+                      <Clock className="w-3.5 h-3.5 text-cyan-600 dark:text-cyan-400 shrink-0" />
+                      <span>Ready in ~{srv.turnaround}</span>
                     </div>
-                  </div>
+                  ) : (
+                    <div />
+                  )}
 
-                  <div className="flex flex-col items-end gap-1.5">
-                    {srv.turnaround && (
-                      <div className="flex items-center gap-1 text-[11px] font-mono text-slate-500 dark:text-slate-400">
-                        <Clock className="w-3 h-3 text-cyan-600 dark:text-cyan-400 shrink-0" />
-                        <span>Ready in ~{srv.turnaround}</span>
-                      </div>
-                    )}
-                    <Button
-                      size="sm"
-                      variant="outline"
-                      onClick={() => onOpenQuote?.()}
-                      icon={ArrowRight}
-                      iconPosition="right"
-                      className="text-xs sm:text-sm font-semibold min-h-[40px] px-3"
-                    >
-                      Inquire
-                    </Button>
-                  </div>
+                  <Button
+                    size="sm"
+                    variant="outline"
+                    onClick={() => onOpenQuote?.()}
+                    icon={ArrowRight}
+                    iconPosition="right"
+                    className="text-xs sm:text-sm font-semibold min-h-[40px] px-3.5 shrink-0"
+                  >
+                    Inquire
+                  </Button>
                 </div>
               </div>
             );

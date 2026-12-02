@@ -5,6 +5,7 @@ import Navbar from '../components/public/Navbar';
 import Hero from '../components/public/Hero';
 import ShowroomGrid from '../components/public/ShowroomGrid';
 import ServicesList from '../components/public/ServicesList';
+import DeliveryProcess from '../components/public/DeliveryProcess';
 import VisionMission from '../components/public/VisionMission';
 import PricingMatrix from '../components/public/PricingMatrix';
 import ClientTestimonials from '../components/public/ClientTestimonials';
@@ -57,6 +58,7 @@ export default function HomePage() {
         <VisionMission company={company} />
         <ShowroomGrid projects={projects} onSelectProjectForQuote={handleOpenQuote} />
         <ServicesList services={services} onOpenQuote={() => handleOpenQuote(null)} />
+        <DeliveryProcess />
         <PricingMatrix packages={packages} onOpenQuote={() => handleOpenQuote(null)} />
         <ClientTestimonials testimonials={testimonials} />
         <FAQAccordion items={faq} />

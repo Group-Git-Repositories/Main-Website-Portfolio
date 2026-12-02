@@ -12,10 +12,10 @@ export default function PricingMatrix({ packages = [], onOpenQuote }) {
             <span>Restaurant Website Packages</span>
           </div>
           <h2 className="text-2xl xs:text-3xl sm:text-4xl lg:text-5xl font-extrabold tracking-tight text-slate-900 dark:text-white mb-3">
-            Clear, Straightforward Prices
+            Tailored Website Packages
           </h2>
           <p className="text-base sm:text-lg text-slate-600 dark:text-slate-300 leading-relaxed">
-            No hidden fees or unexpected recurring commissions. Every restaurant website includes mobile optimization, free 1-year hosting setup, and an easy admin page to edit your menu prices anytime.
+            Every restaurant website includes mobile optimization, free 1-year hosting setup, and an easy admin page to update your menu anytime. Contact us for a custom quote tailored to your restaurant.
           </p>
         </div>
 
@@ -37,12 +37,9 @@ export default function PricingMatrix({ packages = [], onOpenQuote }) {
               )}
 
               <div>
-                <div className="text-xs font-mono text-cyan-700 dark:text-cyan-400 font-semibold mb-2 uppercase tracking-wider">
+                <h3 className="text-xl sm:text-2xl font-extrabold text-slate-900 dark:text-white tracking-tight mb-2">
                   {pkg.name}
-                </div>
-                <div className="text-2xl xs:text-3xl sm:text-4xl font-extrabold text-slate-900 dark:text-white tracking-tight mb-2">
-                  {pkg.price}
-                </div>
+                </h3>
                 <p className="text-sm sm:text-base text-slate-600 dark:text-slate-400 mb-6 leading-relaxed">
                   {pkg.idealFor}
                 </p>
