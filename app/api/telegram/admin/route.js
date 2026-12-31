@@ -19,6 +19,7 @@ import {
   sendMessage,
   editMessageText,
   answerCallbackQuery,
+  sendChatAction,
   sendDocumentBuffer,
   escapeHtml,
   formatActorName,
@@ -27,6 +28,7 @@ import {
 import { buildPricingWorkbookBuffer } from '../../../../lib/pricingExcel';
 
 export const dynamic = 'force-dynamic';
+const DIVIDER = '────────────────────';
 
 function getToken() {
   return process.env.TELEGRAM_ADMIN_BOT_TOKEN || '';
@@ -94,47 +96,48 @@ function toggleItemWithRules(pm, itemIds, item) {
 
 function formatPricesOverview(pm) {
   const lines = [
-    '<b>📊 ROHA Dev — 12 Modular Item Prices</b>',
-    `<i>Website prices: ${pm.showPricesOnWebsite ? 'SHOWN ✅' : 'HIDDEN 🙈'}</i>`,
+    '<b>ROHA Dev  ·  12 Modular Item Prices</b>',
+    `<i>Website prices: ${pm.showPricesOnWebsite ? 'SHOWN' : 'HIDDEN'}</i>`,
+    DIVIDER,
+    `<blockquote expandable>${pm.items
+      .map((item) => {
+        const suffix = item.isPerUnit ? ` / ${item.unitLabel || 'pc'}` : '';
+        return `<b>${item.num}.</b> ${escapeHtml(item.nameEn)} — <code>${formatEtb(item.unitPrice)}${suffix}</code>`;
+      })
+      .join('\n')}</blockquote>`,
     '',
+    '<b>Live Package Totals</b>',
+    `<blockquote>${pm.packages
+      .map((pkg) => `• <b>${escapeHtml(pkg.nameEn)}:</b> <code>${formatEtb(calculatePackageTotal(pm, pkg))}</code> <i>(${pkg.qrStandQty} QR)</i>`)
+      .join('\n')}</blockquote>`,
   ];
-  for (const item of pm.items) {
-    const suffix = item.isPerUnit ? ` / ${item.unitLabel || 'pc'}` : '';
-    lines.push(`<b>${item.num}.</b> ${escapeHtml(item.nameEn)} — <code>${formatEtb(item.unitPrice)}${suffix}</code>`);
-  }
-  lines.push('', '<b>Live Package Totals:</b>');
-  for (const pkg of pm.packages) {
-    const total = calculatePackageTotal(pm, pkg);
-    lines.push(`• <b>${escapeHtml(pkg.nameEn)}:</b> <code>${formatEtb(total)}</code> <i>(${pkg.qrStandQty} QR)</i>`);
-  }
   return lines.join('\n');
 }
 
 function formatViewPackagesSummary(pm) {
   const lines = [
-    '<b>📋 ROHA Dev — Complete Package List</b>',
-    `<i>Website prices: ${pm.showPricesOnWebsite ? 'SHOWN ✅' : 'HIDDEN 🙈'}</i>`,
-    '',
+    '<b>ROHA Dev  ·  Package List</b>',
+    `<i>Website prices: ${pm.showPricesOnWebsite ? 'SHOWN' : 'HIDDEN'}</i>`,
+    DIVIDER,
   ];
   for (const pkg of pm.packages) {
     const total = calculatePackageTotal(pm, pkg);
     const set = new Set(pkg.itemIds || []);
-    lines.push(
-      `<b>━━━━━━━━━━━━━━━━</b>`,
-      `<b>📦 ${escapeHtml(pkg.nameEn)}</b>`,
-      `💰 <b>Total:</b> <code>${formatEtb(total)}</code>  •  ⏱ ${escapeHtml(pkg.turnaroundEn)}`,
-      `<i>${escapeHtml(pkg.idealForEn)}</i>`,
-      ''
-    );
+    const itemLines = [];
     for (const item of pm.items) {
       if (!set.has(item.id)) continue;
       if (item.isPerUnit) {
-        lines.push(`  ✅ ${escapeHtml(item.nameEn)} × ${pkg.qrStandQty} — <code>${formatEtb(item.unitPrice * pkg.qrStandQty)}</code>`);
+        itemLines.push(`• ${escapeHtml(item.nameEn)} × ${pkg.qrStandQty} — <code>${formatEtb(item.unitPrice * pkg.qrStandQty)}</code>`);
       } else {
-        lines.push(`  ✅ ${escapeHtml(item.nameEn)} — <code>${formatEtb(item.unitPrice)}</code>`);
+        itemLines.push(`• ${escapeHtml(item.nameEn)} — <code>${formatEtb(item.unitPrice)}</code>`);
       }
     }
-    lines.push('');
+    lines.push(
+      `<b>${escapeHtml(pkg.nameEn)}</b>  ·  <code>${formatEtb(total)}</code>`,
+      `<i>${escapeHtml(pkg.turnaroundEn)} · ${escapeHtml(pkg.idealForEn)}</i>`,
+      `<blockquote expandable>${itemLines.join('\n')}</blockquote>`,
+      ''
+    );
   }
   return lines.join('\n');
 }
@@ -346,6 +349,7 @@ async function persistModel(companyData, nextModel) {
 }
 
 async function sendExcelExport(token, chatId, pm) {
+  await sendChatAction(token, chatId, 'upload_document');
   const buffer = await buildPricingWorkbookBuffer(pm);
   const dateTag = new Date().toISOString().slice(0, 10);
   const filename = `ROHA_Dev_Pricing_${dateTag}.xlsx`;
@@ -354,7 +358,7 @@ async function sendExcelExport(token, chatId, pm) {
     chatId,
     buffer,
     filename,
-    `📥 <b>Live Pricing Export</b> (${dateTag})\nSynced directly with the website & both bots.`
+    `<b>Live Pricing Export</b> (${dateTag})\nSynced with website & both bots.`
   );
 }
 
