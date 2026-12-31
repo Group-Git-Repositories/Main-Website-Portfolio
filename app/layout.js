@@ -1,7 +1,7 @@
 import './globals.css';
 
 const SITE_URL = 'https://main-website-portfolio-sandy.vercel.app';
-const SITE_TITLE = 'ROHA Dev | Restaurant Websites, Digital QR Menus & Software Development';
+const SITE_TITLE = 'ROHA Dev | Restaurant Websites, QR Menus & Web Software';
 const SITE_DESCRIPTION =
   'ROHA Dev builds fast restaurant websites, digital QR menus, and modern web & software in Addis Ababa, Ethiopia. Instant mobile loading & clear pricing.';
 
