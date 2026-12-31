@@ -4,10 +4,10 @@ import {
   getPricingModel,
   formatEtb,
   calculatePackageTotal,
-  calculateSelectionTotal,
 } from '../../../../lib/pricing';
 import {
   verifyWebhookSecret,
+  getOrderAlertTargets,
   sendMessage,
   editMessageText,
   answerCallbackQuery,
@@ -20,81 +20,90 @@ function getToken() {
   return process.env.TELEGRAM_PUBLIC_BOT_TOKEN || '';
 }
 
-function getContactUsername(company) {
-  return company?.channels?.telegram?.username || 'ROHAD_59';
-}
-
-function buildLangKeyboard() {
+function getContactInfo(company) {
   return {
-    inline_keyboard: [
-      [
-        { text: 'English 🇬🇧', callback_data: 'pub:lang:en' },
-        { text: 'አማርኛ 🇪🇹', callback_data: 'pub:lang:am' },
-      ],
-    ],
+    username: company?.channels?.telegram?.username || 'ROHAD_59',
+    phone: company?.phone || '+251 980717219',
+    siteUrl: (process.env.NEXT_PUBLIC_SITE_URL || 'https://main-website-portfolio-sandy.vercel.app').replace(/\/$/, ''),
   };
 }
 
-function buildPackagesMessage(pm, lang, company) {
-  const isAm = lang === 'am';
-  const contact = getContactUsername(company);
-  const lines = [
-    isAm
-      ? '<b>ROHA Dev — የሬስቶራንት ድረ-ገጽ እና QR ሜኑ ፓኬጆች</b>'
-      : '<b>ROHA Dev — Restaurant Website & QR Menu Packages</b>',
+function buildWelcomeView() {
+  const text = [
+    '👋 <b>Welcome to ROHA Dev!</b>',
+    '<b>እንኳን ወደ ROHA Dev በደህና መጡ!</b>',
     '',
-  ];
+    'We build fast restaurant websites, QR digital menus, table booking, and ordering systems across Ethiopia.',
+    '<i>ፈጣን የሬስቶራንት ድረ-ገጾችን እና የQR ዲጂታል ሜኑዎችን እንገነባለን።</i>',
+    '',
+    'Please choose your language / እባክዎ ቋንቋ ይምረጡ:',
+  ].join('\n');
 
-  for (const pkg of pm.packages) {
-    const total = calculatePackageTotal(pm, pkg);
-    const name = isAm ? pkg.nameAm : pkg.nameEn;
-    const ideal = isAm ? pkg.idealForAm : pkg.idealForEn;
-    const turn = isAm ? pkg.turnaroundAm : pkg.turnaroundEn;
-    lines.push(
-      `<b>📦 ${escapeHtml(name)}</b>`,
-      `💰 <b>${formatEtb(total)}</b>  •  ⏱ ${escapeHtml(turn)}`,
-      `<i>${escapeHtml(ideal)}</i>`,
-      ''
-    );
-  }
-
-  lines.push(
-    isAm
-      ? 'ዝርዝሩን ለማየት፣ ነገሮችን ለመቀነስ/ለመጨመር ወይም ለማዘዝ ከታች ያለውን ቁልፍ ይጫኑ።'
-      : 'Tap a package below to see details, customize items, or place an order.'
-  );
-
-  const buttons = pm.packages.map((pkg) => [
-    {
-      text: `${isAm ? pkg.nameAm : pkg.nameEn} — ${formatEtb(calculatePackageTotal(pm, pkg))}`,
-      callback_data: `pub:pkg:${lang}:${pkg.shortCode}`,
+  return {
+    text,
+    replyMarkup: {
+      inline_keyboard: [
+        [
+          { text: 'English 🇬🇧', callback_data: 'pub:lang:en' },
+          { text: 'አማርኛ 🇪🇹', callback_data: 'pub:lang:am' },
+        ],
+      ],
     },
-  ]);
-  buttons.push([
-    {
-      text: isAm ? '💬 ቀጥታ አግኙን (@' + contact + ')' : '💬 Contact Us (@' + contact + ')',
-      url: `https://t.me/${contact}`,
-    },
-    { text: isAm ? '🌐 English' : '🌐 አማርኛ', callback_data: `pub:lang:${isAm ? 'en' : 'am'}` },
-  ]);
-
-  return { text: lines.join('\n'), replyMarkup: { inline_keyboard: buttons } };
+  };
 }
 
-function buildPackageDetailMessage(pm, lang, shortCode, company) {
+function buildPackagePickerView(pm, lang, company) {
+  const isAm = lang === 'am';
+  const contact = getContactInfo(company);
+
+  const text = isAm
+    ? [
+        '<b>📦 የሬስቶራንት ድረ-ገጽ ፓኬጆች</b>',
+        '',
+        'ዝርዝሩን እና ዋጋውን ለማየት ከታች ያለውን ፓኬጅ ይምረጡ:',
+      ].join('\n')
+    : [
+        '<b>📦 Restaurant Website Packages</b>',
+        '',
+        'Choose a package type below to see everything included and its price:',
+      ].join('\n');
+
+  const buttons = pm.packages.map((pkg) => {
+    const total = calculatePackageTotal(pm, pkg);
+    const label = `${isAm ? pkg.nameAm : pkg.nameEn} — ${formatEtb(total)}`;
+    return [{ text: label, callback_data: `pub:pkg:${lang}:${pkg.shortCode}` }];
+  });
+
+  buttons.push([
+    {
+      text: isAm ? `💬 ቀጥታ አግኙን` : '💬 Contact Us',
+      url: `https://t.me/${contact.username}`,
+    },
+    {
+      text: isAm ? '🌐 English' : '🌐 አማርኛ',
+      callback_data: `pub:lang:${isAm ? 'en' : 'am'}`,
+    },
+  ]);
+
+  return { text, replyMarkup: { inline_keyboard: buttons } };
+}
+
+function buildPackageDetailView(pm, lang, shortCode, company) {
   const isAm = lang === 'am';
   const pkg = pm.packages.find((p) => p.shortCode === shortCode);
   if (!pkg) return null;
-  const contact = getContactUsername(company);
+  const contact = getContactInfo(company);
   const total = calculatePackageTotal(pm, pkg);
   const includedSet = new Set(pkg.itemIds || []);
 
   const lines = [
     `<b>📦 ${escapeHtml(isAm ? pkg.nameAm : pkg.nameEn)}</b>`,
-    `💰 <b>${isAm ? 'ጠቅላላ ዋጋ' : 'Total Price'}:</b> <code>${formatEtb(total)}</code>`,
-    `⏱ <b>${isAm ? 'የሚፈጀው ጊዜ' : 'Turnaround'}:</b> ${escapeHtml(isAm ? pkg.turnaroundAm : pkg.turnaroundEn)}`,
+    `<i>${escapeHtml(isAm ? pkg.idealForAm : pkg.idealForEn)}</i>`,
     '',
-    `<b>${isAm ? 'የተካተቱት:' : 'Included:'}</b>`,
+    `💰 <b>${isAm ? 'ጠቅላላ ዋጋ' : 'Package Price'}:</b> <code>${formatEtb(total)}</code>`,
+    `⏱ <b>${isAm ? 'የሚፈጀው ጊዜ' : 'Delivery Time'}:</b> ${escapeHtml(isAm ? pkg.turnaroundAm : pkg.turnaroundEn)}`,
+    '',
+    `<b>${isAm ? 'በዚህ ፓኬጅ ውስጥ የተካተቱት:' : "What's Included:"}</b>`,
   ];
 
   for (const item of pm.items) {
@@ -113,123 +122,95 @@ function buildPackageDetailMessage(pm, lang, shortCode, company) {
       inline_keyboard: [
         [
           {
-            text: isAm ? '🛠️ ፓኬጁን አስተካክል (Customize)' : '🛠️ Customize / Remove Items',
-            callback_data: `pub:cust:${lang}:${pkg.shortCode}:${encodeSelection(pm, pkg.itemIds, pkg.qrStandQty)}`,
-          },
-        ],
-        [
-          {
             text: isAm ? '📝 ይህን ፓኬጅ እዘዝ' : '📝 Order This Package',
-            callback_data: `pub:ord:${lang}:${pkg.shortCode}:${encodeSelection(pm, pkg.itemIds, pkg.qrStandQty)}`,
+            callback_data: `pub:ord:${lang}:${pkg.shortCode}`,
           },
         ],
         [
           {
-            text: isAm ? '💬 በቴሌግራም አግኙን' : '💬 Chat on Telegram',
-            url: `https://t.me/${contact}`,
+            text: isAm ? `💬 በቴሌግራም አግኙን (@${contact.username})` : `💬 Contact Us (@${contact.username})`,
+            url: `https://t.me/${contact.username}`,
           },
-          { text: isAm ? '⬅️ ተመለስ' : '⬅️ Back', callback_data: `pub:lang:${lang}` },
+        ],
+        [
+          {
+            text: isAm ? '⬅️ ወደ ፓኬጆች ተመለስ' : '⬅️ Back to Packages',
+            callback_data: `pub:lang:${lang}`,
+          },
         ],
       ],
     },
   };
 }
 
-// Compact bitmask encoding so callback_data stays well under Telegram's 64-byte limit
-function encodeSelection(pm, itemIds, qrQty) {
-  let mask = 0;
-  pm.items.forEach((item, idx) => {
-    if (itemIds.includes(item.id)) mask |= 1 << idx;
-  });
-  return `${mask.toString(36)}.${Math.max(0, Math.min(99, Number(qrQty) || 0))}`;
+function encodeName(name) {
+  return Buffer.from(String(name || '').slice(0, 80), 'utf-8')
+    .toString('base64')
+    .replace(/\+/g, '-')
+    .replace(/\//g, '_')
+    .replace(/=+$/, '');
 }
 
-function decodeSelection(pm, encoded) {
-  const [maskStr, qtyStr] = String(encoded || '0.0').split('.');
-  const mask = parseInt(maskStr, 36) || 0;
-  const qrQty = Math.max(0, Math.min(99, parseInt(qtyStr, 10) || 0));
-  const itemIds = [];
-  pm.items.forEach((item, idx) => {
-    if ((mask & (1 << idx)) !== 0) itemIds.push(item.id);
-  });
-  return { itemIds, qrQty };
+function decodeName(encoded) {
+  try {
+    const padded = String(encoded || '').replace(/-/g, '+').replace(/_/g, '/');
+    return Buffer.from(padded, 'base64').toString('utf-8');
+  } catch {
+    return 'Restaurant';
+  }
 }
 
-function buildCustomizeMessage(pm, lang, shortCode, itemIds, qrQty) {
-  const isAm = lang === 'am';
-  const pkg = pm.packages.find((p) => p.shortCode === shortCode) || pm.packages[0];
-  const total = calculateSelectionTotal(pm, itemIds, qrQty);
-  const idSet = new Set(itemIds);
+function generateOrderRef() {
+  return `RD-${Math.floor(1000 + Math.random() * 9000)}`;
+}
 
-  const lines = [
-    `<b>🛠️ ${isAm ? 'የራስዎን ፓኬጅ ይስሩ' : 'Customize Your Setup'} — ${escapeHtml(isAm ? pkg.nameAm : pkg.nameEn)}</b>`,
-    `💰 <b>${isAm ? 'አሁን ያለው ዋጋ' : 'Live Total'}:</b> <code>${formatEtb(total)}</code>`,
+async function notifyOrderGroup({
+  orderRef,
+  clientName,
+  telegramHandle,
+  restaurantName,
+  phone,
+  pkgName,
+  total,
+  turnaround,
+  items,
+  siteUrl,
+}) {
+  const adminToken = process.env.TELEGRAM_ADMIN_BOT_TOKEN || '';
+  const targets = getOrderAlertTargets();
+  if (!adminToken || targets.length === 0) return;
+
+  const msg = [
+    `🔔 <b>NEW ORDER — ${escapeHtml(orderRef)}</b>`,
+    `<i>Submitted via Public Telegram Bot</i>`,
     '',
-    isAm
-      ? 'የማይፈልጉትን ነገር በመጫን ዋጋውን ይቀንሱ፣ ወይም የሚፈልጉትን ይጨምሩ:'
-      : 'Tap any item to add or remove it — price updates instantly:',
-  ];
+    `🏪 <b>Restaurant:</b> ${escapeHtml(restaurantName)}`,
+    `📞 <b>Phone:</b> <code>${escapeHtml(phone)}</code>`,
+    `👤 <b>Telegram:</b> ${escapeHtml(clientName)} (${escapeHtml(telegramHandle)})`,
+    '',
+    `📦 <b>Package:</b> ${escapeHtml(pkgName)}`,
+    `💰 <b>Price:</b> <code>${formatEtb(total)}</code>`,
+    `⏱ <b>Turnaround:</b> ${escapeHtml(turnaround)}`,
+    '',
+    '<b>Included:</b>',
+    ...items.map((it) => `  • ${escapeHtml(it)}`),
+  ].join('\n');
 
-  const rows = [];
-  pm.items.forEach((item) => {
-    if (item.isPerUnit) return; // handled with -5 / +5 row below
-    const on = idSet.has(item.id);
-    const nextIds = on ? itemIds.filter((x) => x !== item.id) : toggleWithRules(pm, itemIds, item);
-    const enc = encodeSelection(pm, nextIds, qrQty);
-    const shortName = (isAm ? item.nameAm : item.nameEn).split(' (')[0];
-    rows.push([
-      {
-        text: `${on ? '✅' : '⬜'} ${shortName} (${item.unitPrice.toLocaleString('en-US')})`,
-        callback_data: `pub:cust:${lang}:${pkg.shortCode}:${enc}`,
-      },
-    ]);
-  });
+  const replyMarkup = {
+    inline_keyboard: [
+      [
+        { text: '📥 Open Inquiries Panel', url: `${siteUrl}/admin/inquiries` },
+      ],
+    ],
+  };
 
-  const qrItem = pm.items.find((i) => i.isPerUnit);
-  if (qrItem) {
-    const minusQty = Math.max(0, qrQty - 5);
-    const plusQty = Math.min(95, qrQty + 5);
-    const ensureQr = (q) => {
-      const base = itemIds.filter((x) => x !== qrItem.id);
-      return q > 0 ? [...base, qrItem.id] : base;
-    };
-    rows.push([
-      {
-        text: '➖ 5 QR',
-        callback_data: `pub:cust:${lang}:${pkg.shortCode}:${encodeSelection(pm, ensureQr(minusQty), minusQty)}`,
-      },
-      {
-        text: `QR: ${qrQty} pcs`,
-        callback_data: 'pub:noop',
-      },
-      {
-        text: '➕ 5 QR',
-        callback_data: `pub:cust:${lang}:${pkg.shortCode}:${encodeSelection(pm, ensureQr(plusQty), plusQty)}`,
-      },
-    ]);
+  for (const targetId of targets) {
+    try {
+      await sendMessage(adminToken, targetId, msg, { replyMarkup });
+    } catch (err) {
+      console.error(`Failed to notify target ${targetId}:`, err);
+    }
   }
-
-  rows.push([
-    {
-      text: isAm ? `📝 ይህን እዘዝ (${formatEtb(total)})` : `📝 Order This (${formatEtb(total)})`,
-      callback_data: `pub:ord:${lang}:${pkg.shortCode}:${encodeSelection(pm, itemIds, qrQty)}`,
-    },
-  ]);
-  rows.push([
-    { text: isAm ? '⬅️ ፓኬጆች' : '⬅️ All Packages', callback_data: `pub:lang:${lang}` },
-  ]);
-
-  return { text: lines.join('\n'), replyMarkup: { inline_keyboard: rows } };
-}
-
-function toggleWithRules(pm, itemIds, item) {
-  let next = [...itemIds];
-  if (item.group === 'language' || item.group === 'core') {
-    const groupIds = new Set(pm.items.filter((i) => i.group === item.group).map((i) => i.id));
-    next = next.filter((id) => !groupIds.has(id));
-  }
-  next.push(item.id);
-  return next;
 }
 
 export async function POST(request) {
@@ -258,19 +239,23 @@ export async function POST(request) {
     const companyData = await getCompanyData();
     const pm = getPricingModel(companyData);
     const company = companyData?.company || {};
+    const contact = getContactInfo(company);
 
+    // --- Handle Inline Buttons ---
     if (callback) {
       const data = callback.data || '';
       const msgId = callback.message?.message_id;
 
-      if (data === 'pub:noop') {
+      if (data === 'pub:home') {
+        const view = buildWelcomeView();
         await answerCallbackQuery(token, callback.id);
+        await editMessageText(token, chatId, msgId, view.text, { replyMarkup: view.replyMarkup });
         return NextResponse.json({ ok: true });
       }
 
       if (data.startsWith('pub:lang:')) {
         const lang = data.split(':')[2] === 'am' ? 'am' : 'en';
-        const view = buildPackagesMessage(pm, lang, company);
+        const view = buildPackagePickerView(pm, lang, company);
         await answerCallbackQuery(token, callback.id);
         await editMessageText(token, chatId, msgId, view.text, { replyMarkup: view.replyMarkup });
         return NextResponse.json({ ok: true });
@@ -278,7 +263,7 @@ export async function POST(request) {
 
       if (data.startsWith('pub:pkg:')) {
         const [, , lang, shortCode] = data.split(':');
-        const view = buildPackageDetailMessage(pm, lang, shortCode, company);
+        const view = buildPackageDetailView(pm, lang, shortCode, company);
         await answerCallbackQuery(token, callback.id);
         if (view) {
           await editMessageText(token, chatId, msgId, view.text, { replyMarkup: view.replyMarkup });
@@ -286,42 +271,26 @@ export async function POST(request) {
         return NextResponse.json({ ok: true });
       }
 
-      if (data.startsWith('pub:cust:')) {
-        const [, , lang, shortCode, encoded] = data.split(':');
-        const { itemIds, qrQty } = decodeSelection(pm, encoded);
-        const view = buildCustomizeMessage(pm, lang, shortCode, itemIds, qrQty);
-        await answerCallbackQuery(token, callback.id);
-        await editMessageText(token, chatId, msgId, view.text, { replyMarkup: view.replyMarkup });
-        return NextResponse.json({ ok: true });
-      }
-
       if (data.startsWith('pub:ord:')) {
-        const [, , lang, shortCode, encoded] = data.split(':');
+        const [, , lang, shortCode] = data.split(':');
         const isAm = lang === 'am';
         const pkg = pm.packages.find((p) => p.shortCode === shortCode);
-        const { itemIds, qrQty } = decodeSelection(pm, encoded);
-        const total = calculateSelectionTotal(pm, itemIds, qrQty);
-        const selectedLabels = pm.items
-          .filter((i) => itemIds.includes(i.id))
-          .map((i) => (i.isPerUnit ? `${i.nameEn} (${qrQty} pcs)` : i.nameEn));
-
-        const clientName = [from?.first_name, from?.last_name].filter(Boolean).join(' ') || 'Telegram User';
-        const handle = from?.username ? `@${from.username}` : `Telegram ID: ${from?.id}`;
-
+        if (!pkg) {
+          await answerCallbackQuery(token, callback.id, 'Package not found');
+          return NextResponse.json({ ok: true });
+        }
+        const total = calculatePackageTotal(pm, pkg);
         await answerCallbackQuery(token, callback.id);
+
+        // Step 1 of 2: Restaurant Name
         await sendMessage(
           token,
           chatId,
           isAm
-            ? `📝 <b>የትዕዛዝ ጥያቄ — ${escapeHtml(pkg?.nameAm || 'Custom')}</b>\nዋጋ: <code>${formatEtb(total)}</code>\n\nእባክዎ ለዚህ መልእክት <b>የሬስቶራንትዎን ስም እና ስልክ ቁጥር</b> ይላኩ።\n[ORDER:${shortCode}:${encoded}]`
-            : `📝 <b>Order Request — ${escapeHtml(pkg?.nameEn || 'Custom')}</b>\nEstimated Total: <code>${formatEtb(total)}</code>\n\nPlease reply to this message with your <b>Restaurant Name & Phone Number</b> so our team can reach out.\n[ORDER:${shortCode}:${encoded}]`,
+            ? `📝 <b>ትዕዛዝ — ${escapeHtml(pkg.nameAm)}</b> (${formatEtb(total)})\n\n<b>ደረጃ 1/2:</b> እባክዎ የሬስቶራንትዎን ወይም የካፌዎን <b>ስም</b> ይጻፉ:\n[ORD_NAME:${shortCode}:${lang}]`
+            : `📝 <b>Order — ${escapeHtml(pkg.nameEn)}</b> (${formatEtb(total)})\n\n<b>Step 1/2:</b> Please reply with your <b>Restaurant or Café Name</b>:\n[ORD_NAME:${shortCode}:${lang}]`,
           { replyMarkup: { force_reply: true, selective: true } }
         );
-
-        // Also store initial interest if user ignores reply? No—wait for reply to keep inbox clean.
-        void clientName;
-        void handle;
-        void selectedLabels;
         return NextResponse.json({ ok: true });
       }
 
@@ -329,48 +298,155 @@ export async function POST(request) {
       return NextResponse.json({ ok: true });
     }
 
-    // Handle order force-reply submission
+    // --- Handle 2-Step Order Force-Reply Flow ---
     if (message?.reply_to_message?.text) {
-      const orderMatch = message.reply_to_message.text.match(/\[ORDER:([a-z0-9]+):([a-z0-9.]+)\]/i);
-      if (orderMatch) {
-        const [, shortCode, encoded] = orderMatch;
-        const pkg = pm.packages.find((p) => p.shortCode === shortCode);
-        const { itemIds, qrQty } = decodeSelection(pm, encoded);
-        const total = calculateSelectionTotal(pm, itemIds, qrQty);
-        const selectedLabels = pm.items
-          .filter((i) => itemIds.includes(i.id))
-          .map((i) => (i.isPerUnit ? `${i.nameEn} (${qrQty} pcs)` : i.nameEn));
+      const promptText = message.reply_to_message.text;
+      const step1Match = promptText.match(/\[ORD_NAME:([a-z0-9]+):(en|am)\]/i);
+      const step2Match = promptText.match(/\[ORD_PHONE:([a-z0-9]+):(en|am):([A-Za-z0-9_-]+)\]/i);
 
-        const clientName = [from?.first_name, from?.last_name].filter(Boolean).join(' ') || 'Telegram Client';
-        const handle = from?.username ? `@${from.username}` : `Telegram ID: ${from?.id}`;
-        const contact = getContactUsername(company);
+      if (step1Match) {
+        const [, shortCode, lang] = step1Match;
+        const isAm = lang === 'am';
+        const restaurantName = (message.text || '').trim();
+        if (restaurantName.length < 2) {
+          await sendMessage(
+            token,
+            chatId,
+            isAm
+              ? `⚠️ እባክዎ ትክክለኛ የሬስቶራንት ስም ይጻፉ:\n[ORD_NAME:${shortCode}:${lang}]`
+              : `⚠️ Please enter a valid restaurant or café name:\n[ORD_NAME:${shortCode}:${lang}]`,
+            { replyMarkup: { force_reply: true, selective: true } }
+          );
+          return NextResponse.json({ ok: true });
+        }
 
-        await saveInquiry({
-          source: 'telegram-public-bot',
-          name: clientName,
-          phone: handle,
-          projectName: pkg?.nameEn || 'Custom Restaurant Package',
-          estimatedBudget: formatEtb(total),
-          message: `Client details: ${message.text}\nSelected items: ${selectedLabels.join(', ')}`,
-        });
-
+        const encodedName = encodeName(restaurantName);
         await sendMessage(
           token,
           chatId,
-          `✅ <b>Thank you! / እናመሰግናለን!</b>\n\nYour inquiry for <b>${escapeHtml(pkg?.nameEn || 'Custom Setup')}</b> (<code>${formatEtb(total)}</code>) has been saved.\n\nOur team will contact you soon, or message us directly at @${escapeHtml(contact)}.`,
-          { replyMarkup: buildLangKeyboard() }
+          isAm
+            ? `✅ ሬስቶራንት: <b>${escapeHtml(restaurantName)}</b>\n\n<b>ደረጃ 2/2:</b> እባክዎ የ<b>ስልክ ቁጥርዎን</b> ይጻፉ (ምሳሌ: <code>0911223344</code>):\n[ORD_PHONE:${shortCode}:${lang}:${encodedName}]`
+            : `✅ Restaurant: <b>${escapeHtml(restaurantName)}</b>\n\n<b>Step 2/2:</b> Now please reply with your <b>Phone Number</b> (e.g. <code>0911223344</code>):\n[ORD_PHONE:${shortCode}:${lang}:${encodedName}]`,
+          { replyMarkup: { force_reply: true, selective: true } }
         );
+        return NextResponse.json({ ok: true });
+      }
+
+      if (step2Match) {
+        const [, shortCode, lang, encodedName] = step2Match;
+        const isAm = lang === 'am';
+        const phone = (message.text || '').trim();
+        if (phone.replace(/\D/g, '').length < 9) {
+          await sendMessage(
+            token,
+            chatId,
+            isAm
+              ? `⚠️ እባክዎ ትክክለኛ ስልክ ቁጥር ይጻፉ (ምሳሌ: <code>0911223344</code>):\n[ORD_PHONE:${shortCode}:${lang}:${encodedName}]`
+              : `⚠️ Please enter a valid phone number (e.g. <code>0911223344</code>):\n[ORD_PHONE:${shortCode}:${lang}:${encodedName}]`,
+            { replyMarkup: { force_reply: true, selective: true } }
+          );
+          return NextResponse.json({ ok: true });
+        }
+
+        const restaurantName = decodeName(encodedName);
+        const pkg = pm.packages.find((p) => p.shortCode === shortCode) || pm.packages[0];
+        const total = calculatePackageTotal(pm, pkg);
+        const selectedItems = pm.items
+          .filter((i) => pkg.itemIds.includes(i.id))
+          .map((i) => (i.isPerUnit ? `${i.nameEn} (${pkg.qrStandQty} pcs)` : i.nameEn));
+
+        const clientName = [from?.first_name, from?.last_name].filter(Boolean).join(' ') || 'Telegram Client';
+        const telegramHandle = from?.username ? `@${from.username}` : `ID: ${from?.id}`;
+        const orderRef = generateOrderRef();
+
+        // Save structured inquiry matching /admin/inquiries schema
+        await saveInquiry({
+          orderRef,
+          source: 'telegram-public-bot',
+          name: clientName,
+          company: restaurantName,
+          phone,
+          telegramHandle,
+          email: '',
+          projectRef: pkg.nameEn,
+          budget: formatEtb(total),
+          timeline: pkg.turnaroundEn,
+          selectedItems,
+          message: `Ordered ${pkg.nameEn} via Telegram Public Bot.`,
+        });
+
+        // Notify Telegram Order Group (or admin IDs fallback)
+        await notifyOrderGroup({
+          orderRef,
+          clientName,
+          telegramHandle,
+          restaurantName,
+          phone,
+          pkgName: pkg.nameEn,
+          total,
+          turnaround: pkg.turnaroundEn,
+          items: selectedItems,
+          siteUrl: contact.siteUrl,
+        });
+
+        // Clean Thank-You confirmation with NO force_reply prompt
+        const confirmText = isAm
+          ? [
+              '✅ <b>እናመሰግናለን! ትዕዛዝዎ በተሳካ ሁኔታ ተመዝግቧል።</b>',
+              '',
+              `🆔 <b>መለያ ቁጥር:</b> <code>${orderRef}</code>`,
+              `🏪 <b>ሬስቶራንት:</b> ${escapeHtml(restaurantName)}`,
+              `📞 <b>ስልክ:</b> <code>${escapeHtml(phone)}</code>`,
+              `📦 <b>ፓኬጅ:</b> ${escapeHtml(pkg.nameAm)}`,
+              `💰 <b>ዋጋ:</b> <code>${formatEtb(total)}</code>`,
+              `⏱ <b>የሚፈጀው ጊዜ:</b> ${escapeHtml(pkg.turnaroundAm)}`,
+              '',
+              '<b>ቀጣይ እርምጃ:</b> ቡድናችን በቅርብ ሰዓት ውስጥ ይደውልልዎታል ወይም በቴሌግራም ያገኝዎታል።',
+              '',
+              `📞 ስልክ: <code>${escapeHtml(contact.phone)}</code>`,
+              `💬 ቴሌግራም: @${escapeHtml(contact.username)}`,
+              `🌐 ${escapeHtml(contact.siteUrl)}`,
+            ].join('\n')
+          : [
+              '✅ <b>Thank you! Your order request is confirmed.</b>',
+              '',
+              `🆔 <b>Order Ref:</b> <code>${orderRef}</code>`,
+              `🏪 <b>Restaurant:</b> ${escapeHtml(restaurantName)}`,
+              `📞 <b>Phone:</b> <code>${escapeHtml(phone)}</code>`,
+              `📦 <b>Package:</b> ${escapeHtml(pkg.nameEn)}`,
+              `💰 <b>Total Price:</b> <code>${formatEtb(total)}</code>`,
+              `⏱ <b>Estimated Delivery:</b> ${escapeHtml(pkg.turnaroundEn)}`,
+              '',
+              '<b>Next Step:</b> Our team will call or message you shortly to confirm details and get started.',
+              '',
+              `📞 Phone: <code>${escapeHtml(contact.phone)}</code>`,
+              `💬 Telegram: @${escapeHtml(contact.username)}`,
+              `🌐 ${escapeHtml(contact.siteUrl)}`,
+            ].join('\n');
+
+        await sendMessage(token, chatId, confirmText, {
+          replyMarkup: {
+            inline_keyboard: [
+              [
+                {
+                  text: isAm ? `💬 ቀጥታ አግኙን (@${contact.username})` : `💬 Message @${contact.username}`,
+                  url: `https://t.me/${contact.username}`,
+                },
+              ],
+              [
+                { text: isAm ? '🌐 ድረ-ገጽ ይጎብኙ' : '🌐 Visit Website', url: contact.siteUrl },
+                { text: isAm ? '📦 ፓኬጆችን ይመልከቱ' : '📦 View Packages', callback_data: `pub:lang:${lang}` },
+              ],
+            ],
+          },
+        });
         return NextResponse.json({ ok: true });
       }
     }
 
-    // Default /start welcome with language picker
-    await sendMessage(
-      token,
-      chatId,
-      '👋 <b>Welcome to ROHA Dev! / እንኳን ወደ ROHA Dev በደህና መጡ!</b>\n\nPlease choose your language / እባክዎ ቋንቋ ይምረጡ:',
-      { replyMarkup: buildLangKeyboard() }
-    );
+    // Default /start welcome
+    const view = buildWelcomeView();
+    await sendMessage(token, chatId, view.text, { replyMarkup: view.replyMarkup });
   } catch (err) {
     console.error('Public bot webhook error:', err);
   }

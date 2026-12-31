@@ -4,12 +4,14 @@ import {
   getPricingModel,
   formatEtb,
   calculatePackageTotal,
-  getPackageTotalsMap,
+  calculateSelectionTotal,
   syncPricingPackagesWithModel,
   applyItemPriceUpdate,
   applyPackageItemToggle,
   applyPackageQrQtyUpdate,
   toggleShowPricesOnWebsite,
+  saveQuotePreset,
+  deleteQuotePreset,
 } from '../../../../lib/pricing';
 import {
   isAuthorizedAdmin,
@@ -34,30 +36,67 @@ function mainMenuKeyboard(showPrices) {
   return {
     inline_keyboard: [
       [
-        { text: '📊 View All Prices', callback_data: 'adm:prices' },
+        { text: '📋 View Packages', callback_data: 'adm:view_pkgs' },
+        { text: '🧮 Build Quote', callback_data: 'adm:calc:0.0' },
+      ],
+      [
+        { text: '📊 All 12 Items', callback_data: 'adm:prices' },
         { text: '✏️ Edit Item Price', callback_data: 'adm:edit_list' },
       ],
       [
-        { text: '📦 Manage Packages', callback_data: 'adm:pkgs' },
-        { text: '📥 Export Excel', callback_data: 'adm:export' },
+        { text: '📦 Edit Packages', callback_data: 'adm:pkgs' },
+        { text: '💾 Saved Presets', callback_data: 'adm:presets' },
       ],
       [
         {
-          text: showPrices ? '👁 Website Prices: SHOWN' : '🙈 Website Prices: HIDDEN',
+          text: showPrices ? '👁 Site Prices: ON' : '🙈 Site Prices: OFF',
           callback_data: 'adm:toggle_vis',
         },
-        { text: '🕒 Change Log', callback_data: 'adm:log' },
+        { text: '📥 Export Excel', callback_data: 'adm:export' },
       ],
+      [{ text: '🕒 Change Log', callback_data: 'adm:log' }],
     ],
   };
 }
 
+// Compact bitmask encoder for stateless calculator callback_data (< 64 bytes)
+function encodeSelection(pm, itemIds = [], qrQty = 0) {
+  let mask = 0;
+  pm.items.forEach((item, idx) => {
+    if (itemIds.includes(item.id)) mask |= 1 << idx;
+  });
+  return `${mask.toString(36)}.${Math.max(0, Math.min(999, Number(qrQty) || 0))}`;
+}
+
+function decodeSelection(pm, encoded) {
+  const [maskStr, qtyStr] = String(encoded || '0.0').split('.');
+  const mask = parseInt(maskStr, 36) || 0;
+  const qrQty = Math.max(0, Math.min(999, parseInt(qtyStr, 10) || 0));
+  const itemIds = [];
+  pm.items.forEach((item, idx) => {
+    if ((mask & (1 << idx)) !== 0) itemIds.push(item.id);
+  });
+  return { itemIds, qrQty };
+}
+
+function toggleItemWithRules(pm, itemIds, item) {
+  let next = [...itemIds];
+  if (next.includes(item.id)) {
+    return next.filter((id) => id !== item.id);
+  }
+  if (item.group === 'language' || item.group === 'core') {
+    const sameGroup = new Set(pm.items.filter((i) => i.group === item.group).map((i) => i.id));
+    next = next.filter((id) => !sameGroup.has(id));
+  }
+  next.push(item.id);
+  return next;
+}
+
 function formatPricesOverview(pm) {
   const lines = [
-    '<b>ROHA Dev — Modular Pricing Overview</b>',
+    '<b>📊 ROHA Dev — 12 Modular Item Prices</b>',
     `<i>Website prices: ${pm.showPricesOnWebsite ? 'SHOWN ✅' : 'HIDDEN 🙈'}</i>`,
     '',
-    '<b>12 Modular Items:</b>',
   ];
   for (const item of pm.items) {
     const suffix = item.isPerUnit ? ` / ${item.unitLabel || 'pc'}` : '';
@@ -66,8 +105,146 @@ function formatPricesOverview(pm) {
   lines.push('', '<b>Live Package Totals:</b>');
   for (const pkg of pm.packages) {
     const total = calculatePackageTotal(pm, pkg);
-    lines.push(`• <b>${escapeHtml(pkg.nameEn)}:</b> <code>${formatEtb(total)}</code> <i>(${pkg.qrStandQty} QR stands)</i>`);
+    lines.push(`• <b>${escapeHtml(pkg.nameEn)}:</b> <code>${formatEtb(total)}</code> <i>(${pkg.qrStandQty} QR)</i>`);
   }
+  return lines.join('\n');
+}
+
+function formatViewPackagesSummary(pm) {
+  const lines = [
+    '<b>📋 ROHA Dev — Complete Package List</b>',
+    `<i>Website prices: ${pm.showPricesOnWebsite ? 'SHOWN ✅' : 'HIDDEN 🙈'}</i>`,
+    '',
+  ];
+  for (const pkg of pm.packages) {
+    const total = calculatePackageTotal(pm, pkg);
+    const set = new Set(pkg.itemIds || []);
+    lines.push(
+      `<b>━━━━━━━━━━━━━━━━</b>`,
+      `<b>📦 ${escapeHtml(pkg.nameEn)}</b>`,
+      `💰 <b>Total:</b> <code>${formatEtb(total)}</code>  •  ⏱ ${escapeHtml(pkg.turnaroundEn)}`,
+      `<i>${escapeHtml(pkg.idealForEn)}</i>`,
+      ''
+    );
+    for (const item of pm.items) {
+      if (!set.has(item.id)) continue;
+      if (item.isPerUnit) {
+        lines.push(`  ✅ ${escapeHtml(item.nameEn)} × ${pkg.qrStandQty} — <code>${formatEtb(item.unitPrice * pkg.qrStandQty)}</code>`);
+      } else {
+        lines.push(`  ✅ ${escapeHtml(item.nameEn)} — <code>${formatEtb(item.unitPrice)}</code>`);
+      }
+    }
+    lines.push('');
+  }
+  return lines.join('\n');
+}
+
+function buildCalculatorView(pm, itemIds, qrQty) {
+  const total = calculateSelectionTotal(pm, itemIds, qrQty);
+  const idSet = new Set(itemIds);
+  const selectedLines = [];
+
+  for (const item of pm.items) {
+    if (!idSet.has(item.id)) continue;
+    if (item.isPerUnit) {
+      if (qrQty > 0) {
+        selectedLines.push(`• ${escapeHtml(item.nameEn.split(' (')[0])} × ${qrQty} — <code>${formatEtb(item.unitPrice * qrQty)}</code>`);
+      }
+    } else {
+      selectedLines.push(`• ${escapeHtml(item.nameEn.split(' (')[0])} — <code>${formatEtb(item.unitPrice)}</code>`);
+    }
+  }
+
+  const encCurrent = encodeSelection(pm, itemIds, qrQty);
+  const text = [
+    '<b>🧮 Interactive Price Calculator</b>',
+    `<b>Live Total:</b> <code>${formatEtb(total)}</code>`,
+    '',
+    selectedLines.length > 0 ? selectedLines.join('\n') : '<i>No items selected yet. Tap items below to build a custom quote.</i>',
+  ].join('\n');
+
+  const rows = [];
+
+  // Quick start from existing package presets
+  rows.push(
+    pm.packages.map((pkg) => ({
+      text: `⚡ ${pkg.nameEn.split(' ')[0]}`,
+      callback_data: `adm:calc:${encodeSelection(pm, pkg.itemIds, pkg.qrStandQty)}`,
+    }))
+  );
+
+  // Toggle buttons for items #1–#11 (2 per row)
+  const nonUnitItems = pm.items.filter((i) => !i.isPerUnit);
+  for (let i = 0; i < nonUnitItems.length; i += 2) {
+    const pair = nonUnitItems.slice(i, i + 2).map((item) => {
+      const on = idSet.has(item.id);
+      const nextIds = toggleItemWithRules(pm, itemIds, item);
+      const enc = encodeSelection(pm, nextIds, qrQty);
+      const shortName = item.nameEn.split(' (')[0].replace('Simple ', '').replace(' website', '').replace(' option', '');
+      return {
+        text: `${on ? '✅' : '⬜'} ${item.num}. ${shortName}`,
+        callback_data: `adm:calc:${enc}`,
+      };
+    });
+    rows.push(pair);
+  }
+
+  // QR stand quantity controls
+  const qrItem = pm.items.find((i) => i.isPerUnit);
+  if (qrItem) {
+    const makeQr = (q) => {
+      const clamped = Math.max(0, Math.min(200, q));
+      const base = itemIds.filter((x) => x !== qrItem.id);
+      return encodeSelection(pm, clamped > 0 ? [...base, qrItem.id] : base, clamped);
+    };
+    rows.push([
+      { text: '-5', callback_data: `adm:calc:${makeQr(qrQty - 5)}` },
+      { text: '-1', callback_data: `adm:calc:${makeQr(qrQty - 1)}` },
+      { text: `QR: ${qrQty} pcs`, callback_data: 'adm:noop' },
+      { text: '+1', callback_data: `adm:calc:${makeQr(qrQty + 1)}` },
+      { text: '+5', callback_data: `adm:calc:${makeQr(qrQty + 5)}` },
+    ]);
+  }
+
+  // Actions: Copy Summary, Save Preset, Reset, Menu
+  rows.push([
+    { text: '📋 Copy Quote', callback_data: `adm:qcopy:${encCurrent}` },
+    { text: '💾 Save Preset', callback_data: `adm:qsave:${encCurrent}` },
+  ]);
+  rows.push([
+    { text: '🔄 Clear', callback_data: 'adm:calc:0.0' },
+    { text: '⬅️ Menu', callback_data: 'adm:home' },
+  ]);
+
+  return { text, replyMarkup: { inline_keyboard: rows } };
+}
+
+function buildCopyableQuoteText(pm, itemIds, qrQty) {
+  const total = calculateSelectionTotal(pm, itemIds, qrQty);
+  const idSet = new Set(itemIds);
+  const lines = [
+    '<b>ROHA Dev — Custom Website Quote</b>',
+    '',
+    '<b>Selected Items:</b>',
+  ];
+  for (const item of pm.items) {
+    if (!idSet.has(item.id)) continue;
+    if (item.isPerUnit) {
+      if (qrQty > 0) {
+        lines.push(`✅ ${escapeHtml(item.nameEn)} × ${qrQty} pcs — <b>${formatEtb(item.unitPrice * qrQty)}</b>`);
+      }
+    } else {
+      lines.push(`✅ ${escapeHtml(item.nameEn)} — <b>${formatEtb(item.unitPrice)}</b>`);
+    }
+  }
+  lines.push(
+    '',
+    `💰 <b>Total Price:</b> <code>${formatEtb(total)}</code>`,
+    '',
+    '📞 Phone: <code>+251 980717219</code>',
+    '💬 Telegram: @ROHAD_59',
+    '🌐 https://main-website-portfolio-sandy.vercel.app'
+  );
   return lines.join('\n');
 }
 
@@ -87,7 +264,7 @@ function buildEditItemsKeyboard(pm) {
 function buildPackagesKeyboard(pm) {
   const rows = pm.packages.map((pkg) => [
     {
-      text: `${pkg.nameEn} — ${formatEtb(calculatePackageTotal(pm, pkg))}`,
+      text: `✏️ ${pkg.nameEn} — ${formatEtb(calculatePackageTotal(pm, pkg))}`,
       callback_data: `adm:pkg:${pkg.id}`,
     },
   ]);
@@ -102,7 +279,7 @@ function buildPackageDetailTextAndKeyboard(pm, pkgId) {
   const includedSet = new Set(pkg.itemIds || []);
 
   const text = [
-    `<b>📦 ${escapeHtml(pkg.nameEn)}</b>`,
+    `<b>📦 Edit: ${escapeHtml(pkg.nameEn)}</b>`,
     `<b>Current Total:</b> <code>${formatEtb(total)}</code>`,
     `<b>QR Stands Included:</b> <code>${pkg.qrStandQty} pcs</code>`,
     '',
@@ -124,6 +301,38 @@ function buildPackageDetailTextAndKeyboard(pm, pkgId) {
   ]);
 
   return { text, replyMarkup: { inline_keyboard: rows } };
+}
+
+function buildPresetsView(pm) {
+  const presets = pm.presets || [];
+  if (presets.length === 0) {
+    return {
+      text: '<b>💾 Saved Quote Presets</b>\n\nNo saved presets yet. Open <b>🧮 Build Quote</b>, select items, and tap <b>💾 Save Preset</b>.',
+      replyMarkup: {
+        inline_keyboard: [
+          [{ text: '🧮 Build Quote', callback_data: 'adm:calc:0.0' }],
+          [{ text: '⬅️ Back to Menu', callback_data: 'adm:home' }],
+        ],
+      },
+    };
+  }
+
+  const lines = ['<b>💾 Saved Quote Presets</b>', 'Tap a preset to load it in the calculator:', ''];
+  const rows = [];
+  for (const p of presets) {
+    const total = calculateSelectionTotal(pm, p.itemIds, p.qrStandQty);
+    const enc = encodeSelection(pm, p.itemIds, p.qrStandQty);
+    lines.push(`• <b>${escapeHtml(p.name)}</b> — <code>${formatEtb(total)}</code> <i>(by ${escapeHtml(p.createdBy)})</i>`);
+    rows.push([
+      { text: `📂 ${p.name} (${formatEtb(total)})`, callback_data: `adm:calc:${enc}` },
+      { text: '🗑', callback_data: `adm:pdel:${p.id}` },
+    ]);
+  }
+  rows.push([
+    { text: '🧮 Build Quote', callback_data: 'adm:calc:0.0' },
+    { text: '⬅️ Menu', callback_data: 'adm:home' },
+  ]);
+  return { text: lines.join('\n'), replyMarkup: { inline_keyboard: rows } };
 }
 
 async function persistModel(companyData, nextModel) {
@@ -176,11 +385,23 @@ export async function POST(request) {
       return NextResponse.json({ ok: true });
     }
 
+    // Helpful /chatid command (works in groups for authorized admins)
+    const rawText = (message?.text || '').trim();
+    const rawCmd = rawText.split(/\s+/)[0].toLowerCase().split('@')[0];
+    if (rawCmd === '/chatid' && isAuthorizedAdmin(userId)) {
+      await sendMessage(
+        token,
+        chatId,
+        `🆔 <b>Chat ID:</b> <code>${chatId}</code>\n<b>Your User ID:</b> <code>${userId}</code>\n\nCopy the Chat ID above into Vercel as <code>TELEGRAM_ORDER_GROUP_ID</code> to receive new order alerts here.`
+      );
+      return NextResponse.json({ ok: true });
+    }
+
     // Strict multi-admin allowlist check
     if (!isAuthorizedAdmin(userId)) {
       if (callback) {
         await answerCallbackQuery(token, callback.id, 'Unauthorized.', true);
-      } else {
+      } else if (message?.chat?.type === 'private') {
         await sendMessage(
           token,
           chatId,
@@ -199,6 +420,11 @@ export async function POST(request) {
       const data = callback.data || '';
       const msgId = callback.message?.message_id;
 
+      if (data === 'adm:noop') {
+        await answerCallbackQuery(token, callback.id);
+        return NextResponse.json({ ok: true });
+      }
+
       if (data === 'adm:home') {
         await answerCallbackQuery(token, callback.id);
         await editMessageText(
@@ -208,6 +434,79 @@ export async function POST(request) {
           '<b>ROHA Dev — Private Pricing Admin</b>\nChoose an action below:',
           { replyMarkup: mainMenuKeyboard(pm.showPricesOnWebsite) }
         );
+        return NextResponse.json({ ok: true });
+      }
+
+      if (data === 'adm:view_pkgs') {
+        await answerCallbackQuery(token, callback.id);
+        await editMessageText(token, chatId, msgId, formatViewPackagesSummary(pm), {
+          replyMarkup: {
+            inline_keyboard: [
+              [
+                { text: '📦 Edit Packages', callback_data: 'adm:pkgs' },
+                { text: '🧮 Build Quote', callback_data: 'adm:calc:0.0' },
+              ],
+              [{ text: '⬅️ Back to Menu', callback_data: 'adm:home' }],
+            ],
+          },
+        });
+        return NextResponse.json({ ok: true });
+      }
+
+      if (data.startsWith('adm:calc:')) {
+        const encoded = data.replace('adm:calc:', '');
+        const { itemIds, qrQty } = decodeSelection(pm, encoded);
+        const view = buildCalculatorView(pm, itemIds, qrQty);
+        await answerCallbackQuery(token, callback.id);
+        await editMessageText(token, chatId, msgId, view.text, { replyMarkup: view.replyMarkup });
+        return NextResponse.json({ ok: true });
+      }
+
+      if (data.startsWith('adm:qcopy:')) {
+        const encoded = data.replace('adm:qcopy:', '');
+        const { itemIds, qrQty } = decodeSelection(pm, encoded);
+        await answerCallbackQuery(token, callback.id, 'Quote ready to forward!');
+        await sendMessage(token, chatId, buildCopyableQuoteText(pm, itemIds, qrQty), {
+          replyMarkup: {
+            inline_keyboard: [
+              [
+                { text: '🧮 Back to Calculator', callback_data: `adm:calc:${encoded}` },
+                { text: '🏠 Menu', callback_data: 'adm:home' },
+              ],
+            ],
+          },
+        });
+        return NextResponse.json({ ok: true });
+      }
+
+      if (data.startsWith('adm:qsave:')) {
+        const encoded = data.replace('adm:qsave:', '');
+        const { itemIds, qrQty } = decodeSelection(pm, encoded);
+        const total = calculateSelectionTotal(pm, itemIds, qrQty);
+        await answerCallbackQuery(token, callback.id);
+        await sendMessage(
+          token,
+          chatId,
+          `💾 <b>Save Quote Preset</b>\nEstimated Total: <code>${formatEtb(total)}</code>\n\nReply to this message with a short name for this preset (e.g. <i>Bole Cafe Promo</i>).\n[PRESET:${encoded}]`,
+          { replyMarkup: { force_reply: true, selective: true } }
+        );
+        return NextResponse.json({ ok: true });
+      }
+
+      if (data === 'adm:presets') {
+        const view = buildPresetsView(pm);
+        await answerCallbackQuery(token, callback.id);
+        await editMessageText(token, chatId, msgId, view.text, { replyMarkup: view.replyMarkup });
+        return NextResponse.json({ ok: true });
+      }
+
+      if (data.startsWith('adm:pdel:')) {
+        const presetId = data.replace('adm:pdel:', '');
+        const res = deleteQuotePreset(pm, presetId);
+        await persistModel(companyData, res.model);
+        await answerCallbackQuery(token, callback.id, 'Preset deleted');
+        const view = buildPresetsView(res.model);
+        await editMessageText(token, chatId, msgId, view.text, { replyMarkup: view.replyMarkup });
         return NextResponse.json({ ok: true });
       }
 
@@ -399,6 +698,27 @@ export async function POST(request) {
       const promptText = message.reply_to_message.text;
       const editMatch = promptText.match(/\[EDIT:([a-z0-9_]+)\]/i);
       const qrMatch = promptText.match(/\[QRQTY:([a-z0-9-]+)\]/i);
+      const presetMatch = promptText.match(/\[PRESET:([a-z0-9.]+)\]/i);
+
+      if (presetMatch) {
+        const encoded = presetMatch[1];
+        const { itemIds, qrQty } = decodeSelection(pm, encoded);
+        const name = (message.text || '').trim();
+        if (!name) {
+          await sendMessage(token, chatId, '⚠️ Please send a valid preset name.');
+          return NextResponse.json({ ok: true });
+        }
+        const res = saveQuotePreset(pm, { name, itemIds, qrStandQty: qrQty }, actor);
+        await persistModel(companyData, res.model);
+        const total = calculateSelectionTotal(res.model, itemIds, qrQty);
+        await sendMessage(
+          token,
+          chatId,
+          `✅ <b>Preset Saved:</b> ${escapeHtml(res.preset.name)}\nTotal: <code>${formatEtb(total)}</code>`,
+          { replyMarkup: mainMenuKeyboard(res.model.showPricesOnWebsite) }
+        );
+        return NextResponse.json({ ok: true });
+      }
 
       if (editMatch) {
         const itemId = editMatch[1];
@@ -418,7 +738,7 @@ export async function POST(request) {
         }
 
         const lines = [
-          `<b>Confirm Price Change</b>`,
+          '<b>Confirm Price Change</b>',
           `Item: <b>#${preview.item.num} ${escapeHtml(preview.item.nameEn)}</b>`,
           `Change: <code>${formatEtb(preview.oldPrice)}</code> → <code>${formatEtb(preview.newPrice)}</code>`,
           '',
@@ -467,24 +787,31 @@ export async function POST(request) {
     }
 
     // --- Handle Slash Commands ---
-    const text = (message?.text || '').trim();
-    const cmd = text.split(/\s+/)[0].toLowerCase().split('@')[0];
-
-    if (cmd === '/prices') {
+    if (rawCmd === '/prices') {
       await sendMessage(token, chatId, formatPricesOverview(pm), {
         replyMarkup: mainMenuKeyboard(pm.showPricesOnWebsite),
       });
-    } else if (cmd === '/edit') {
+    } else if (rawCmd === '/calc' || rawCmd === '/quote') {
+      const view = buildCalculatorView(pm, [], 0);
+      await sendMessage(token, chatId, view.text, { replyMarkup: view.replyMarkup });
+    } else if (rawCmd === '/packages' || rawCmd === '/viewpkgs') {
+      await sendMessage(token, chatId, formatViewPackagesSummary(pm), {
+        replyMarkup: mainMenuKeyboard(pm.showPricesOnWebsite),
+      });
+    } else if (rawCmd === '/edit') {
       await sendMessage(token, chatId, '<b>Select an item to update its unit price (ETB):</b>', {
         replyMarkup: buildEditItemsKeyboard(pm),
       });
-    } else if (cmd === '/pkgs' || cmd === '/packages') {
+    } else if (rawCmd === '/pkgs') {
       await sendMessage(token, chatId, '<b>Select a package to manage its included items & QR stand qty:</b>', {
         replyMarkup: buildPackagesKeyboard(pm),
       });
-    } else if (cmd === '/export') {
+    } else if (rawCmd === '/presets') {
+      const view = buildPresetsView(pm);
+      await sendMessage(token, chatId, view.text, { replyMarkup: view.replyMarkup });
+    } else if (rawCmd === '/export') {
       await sendExcelExport(token, chatId, pm);
-    } else if (cmd === '/log') {
+    } else if (rawCmd === '/log') {
       const hist = (pm.history || []).slice(0, 10);
       const out =
         hist.length === 0
@@ -500,11 +827,11 @@ export async function POST(request) {
       await sendMessage(token, chatId, out, {
         replyMarkup: mainMenuKeyboard(pm.showPricesOnWebsite),
       });
-    } else {
+    } else if (message?.chat?.type === 'private') {
       await sendMessage(
         token,
         chatId,
-        '<b>ROHA Dev — Private Pricing Admin</b>\n\nCommands:\n/prices — View all 12 items & totals\n/edit — Update any item price\n/pkgs — Toggle items & QR qty per package\n/export — Download live .xlsx sheet\n/log — Recent price changes',
+        '<b>ROHA Dev — Private Pricing Admin</b>\n\nCommands:\n/viewpkgs — View all 3 packages + included items\n/calc — Interactive 12-item quote calculator\n/prices — View all 12 unit prices\n/edit — Update any item price\n/pkgs — Toggle items & QR qty per package\n/presets — Load or delete saved quotes\n/export — Download live .xlsx sheet\n/log — Recent price changes\n/chatid — Get group Chat ID for order alerts',
         { replyMarkup: mainMenuKeyboard(pm.showPricesOnWebsite) }
       );
     }

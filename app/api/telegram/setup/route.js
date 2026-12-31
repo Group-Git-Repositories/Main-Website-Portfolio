@@ -34,11 +34,15 @@ export async function GET(request) {
     });
     results.adminCommands = await callTelegram(adminToken, 'setMyCommands', {
       commands: [
-        { command: 'prices', description: 'View all 12 items & live package totals' },
+        { command: 'viewpkgs', description: 'View all 3 packages & included items' },
+        { command: 'calc', description: 'Interactive 12-item quote calculator' },
+        { command: 'prices', description: 'View all 12 unit prices' },
         { command: 'edit', description: 'Update any item price in ETB' },
-        { command: 'pkgs', description: 'Toggle items & QR stand qty per package' },
+        { command: 'pkgs', description: 'Edit items & QR qty per package' },
+        { command: 'presets', description: 'Load or delete saved quote presets' },
         { command: 'export', description: 'Download live Excel (.xlsx) pricing sheet' },
         { command: 'log', description: 'View recent price changes' },
+        { command: 'chatid', description: 'Get Telegram group ID for order alerts' },
       ],
     });
   } else {
