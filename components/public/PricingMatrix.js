@@ -40,6 +40,11 @@ export default function PricingMatrix({ packages = [], onOpenQuote }) {
                 <h3 className="text-xl sm:text-2xl font-extrabold text-slate-900 dark:text-white tracking-tight mb-2">
                   {pkg.name}
                 </h3>
+                {pkg.price && (
+                  <div className="text-2xl sm:text-3xl font-extrabold text-cyan-700 dark:text-cyan-400 tracking-tight mb-3 font-mono">
+                    {pkg.price}
+                  </div>
+                )}
                 <p className="text-sm sm:text-base text-slate-600 dark:text-slate-400 mb-6 leading-relaxed">
                   {pkg.idealFor}
                 </p>
