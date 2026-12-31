@@ -37,20 +37,27 @@ function getContactInfo(company) {
   };
 }
 
-function buildWelcomeView() {
+function buildWelcomeView(siteUrl) {
+  const cleanSiteUrl = (siteUrl || process.env.NEXT_PUBLIC_SITE_URL || 'https://main-website-portfolio-sandy.vercel.app').replace(/\/$/, '');
   const text = [
     '<b>ROHA Dev</b>  ·  Digital Menus & Web Studio',
     DIVIDER,
     '<blockquote>Fast restaurant websites, QR digital menus, table booking, and online ordering built for Ethiopian cafés & restaurants.</blockquote>',
     '<blockquote>ፈጣን የሬስቶራንት ድረ-ገጾችን፣ QR ዲጂታል ሜኑ እና የጠረጴዛ ማስያዣ እንገነባለን።</blockquote>',
     '',
-    'Choose your language  ·  ቋንቋ ይምረጡ:',
+    'Open the visual app or choose your language:',
   ].join('\n');
 
   return {
     text,
     replyMarkup: {
       inline_keyboard: [
+        [
+          {
+            text: '✨ Open Packages App',
+            web_app: { url: `${cleanSiteUrl}/tg-app` },
+          },
+        ],
         [
           { text: 'English', callback_data: 'pub:lang:en' },
           { text: 'አማርኛ', callback_data: 'pub:lang:am' },

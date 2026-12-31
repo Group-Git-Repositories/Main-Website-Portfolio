@@ -62,6 +62,13 @@ export async function GET(request) {
         { command: 'start', description: 'View packages & prices (EN / አማርኛ)' },
       ],
     });
+    results.publicMenuButton = await callTelegram(publicToken, 'setChatMenuButton', {
+      menu_button: {
+        type: 'web_app',
+        text: 'Packages',
+        web_app: { url: `${cleanOrigin}/tg-app` },
+      },
+    });
   } else {
     results.publicWebhook = { skipped: 'TELEGRAM_PUBLIC_BOT_TOKEN not set' };
   }
