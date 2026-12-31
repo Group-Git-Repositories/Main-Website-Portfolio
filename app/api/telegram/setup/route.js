@@ -45,6 +45,13 @@ export async function GET(request) {
         { command: 'chatid', description: 'Get Telegram group ID for order alerts' },
       ],
     });
+    results.adminMenuButton = await callTelegram(adminToken, 'setChatMenuButton', {
+      menu_button: {
+        type: 'web_app',
+        text: 'Admin App',
+        web_app: { url: `${cleanOrigin}/tg-admin` },
+      },
+    });
   } else {
     results.adminWebhook = { skipped: 'TELEGRAM_ADMIN_BOT_TOKEN not set' };
   }

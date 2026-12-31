@@ -35,8 +35,12 @@ function getToken() {
 }
 
 function mainMenuKeyboard(showPrices) {
+  const siteUrl = (process.env.NEXT_PUBLIC_SITE_URL || 'https://main-website-portfolio-sandy.vercel.app').replace(/\/$/, '');
   return {
     inline_keyboard: [
+      [
+        { text: '✨ Open Admin App', web_app: { url: `${siteUrl}/tg-admin` } },
+      ],
       [
         { text: '📋 View Packages', callback_data: 'adm:view_pkgs' },
         { text: '🧮 Build Quote', callback_data: 'adm:calc:0.0' },
