@@ -110,6 +110,13 @@ export default function AdminTelegramMiniApp() {
   }, []);
 
   useEffect(() => {
+    if (typeof window !== 'undefined') {
+      const params = new URLSearchParams(window.location.search);
+      const t = params.get('tab');
+      if (t === 'calc' || t === 'pricing' || t === 'inquiries') {
+        setTab(t);
+      }
+    }
     const tg = window?.Telegram?.WebApp;
     if (tg) {
       try {

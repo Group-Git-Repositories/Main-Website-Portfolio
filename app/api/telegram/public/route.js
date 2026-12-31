@@ -172,7 +172,10 @@ async function notifyOrderGroup({
 
   const replyMarkup = {
     inline_keyboard: [
-      [{ text: 'Open Inquiries Panel', url: `${siteUrl}/admin/inquiries` }],
+      [
+        { text: 'Open Inquiries Panel', url: `${siteUrl}/admin/inquiries` },
+        { text: 'Open in Mini App', url: 'https://t.me/unitPriceBot?start=inquiries' },
+      ],
     ],
   };
 

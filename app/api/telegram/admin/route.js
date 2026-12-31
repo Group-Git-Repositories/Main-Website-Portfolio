@@ -795,6 +795,24 @@ export async function POST(request) {
     }
 
     // --- Handle Slash Commands ---
+    if (rawCmd === '/start' && /\binquiries\b/i.test(rawText)) {
+      const siteUrl = (process.env.NEXT_PUBLIC_SITE_URL || 'https://main-website-portfolio-sandy.vercel.app').replace(/\/$/, '');
+      await sendMessage(
+        token,
+        chatId,
+        '<b>ROHA Dev Admin</b>\nTap below to jump straight to your <b>Inquiries</b> tab inside the Mini App:',
+        {
+          replyMarkup: {
+            inline_keyboard: [
+              [{ text: '📥 Open Inquiries Mini App', web_app: { url: `${siteUrl}/tg-admin?tab=inquiries` } }],
+              [{ text: '🏠 Main Admin Menu', callback_data: 'adm:home' }],
+            ],
+          },
+        }
+      );
+      return NextResponse.json({ ok: true });
+    }
+
     if (rawCmd === '/prices') {
       await sendMessage(token, chatId, formatPricesOverview(pm), {
         replyMarkup: mainMenuKeyboard(pm.showPricesOnWebsite),
