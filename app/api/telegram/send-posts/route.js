@@ -72,12 +72,12 @@ export async function GET(request) {
     return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
   }
 
-  const token = process.env.TELEGRAM_ADMIN_BOT_TOKEN || '';
+  const token = process.env.TELEGRAM_CONTENT_BOT_TOKEN || process.env.TELEGRAM_ADMIN_BOT_TOKEN || '';
   if (!token) {
-    return NextResponse.json({ error: 'TELEGRAM_ADMIN_BOT_TOKEN not set' }, { status: 503 });
+    return NextResponse.json({ error: 'TELEGRAM_CONTENT_BOT_TOKEN (or TELEGRAM_ADMIN_BOT_TOKEN) not set' }, { status: 503 });
   }
 
-  const requestedChatId = searchParams.get('chatId') || getAdminIds()[0];
+  const requestedChatId = searchParams.get('chatId') || process.env.TELEGRAM_CONTENT_CHAT_ID || getAdminIds()[0];
   if (!requestedChatId) {
     return NextResponse.json({ error: 'Missing chatId' }, { status: 400 });
   }
