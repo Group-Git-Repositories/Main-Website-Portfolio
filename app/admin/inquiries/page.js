@@ -13,6 +13,8 @@ import {
   Trash2,
   Package,
   Hash,
+  ChevronDown,
+  ChevronUp,
 } from 'lucide-react';
 
 const STATUS_STYLES = {
@@ -45,6 +47,7 @@ export default function InquiriesAdminPage() {
   const [loading, setLoading] = useState(true);
   const [filter, setFilter] = useState('All');
   const [busyId, setBusyId] = useState(null);
+  const [expandedId, setExpandedId] = useState(null);
 
   useEffect(() => {
     async function load() {
@@ -156,7 +159,7 @@ export default function InquiriesAdminPage() {
             : `No inquiries with status "${filter}".`}
         </div>
       ) : (
-        <div className="space-y-4">
+        <div className="space-y-3">
           {filtered.map((inq) => {
             const status = inq.status || 'New';
             const isTelegram = inq.source === 'telegram-public-bot';
@@ -164,19 +167,70 @@ export default function InquiriesAdminPage() {
             const tgLink = tgHandle && tgHandle.startsWith('@') ? `https://t.me/${tgHandle.slice(1)}` : null;
             const phoneDisplay = isTelegram && String(inq.phone || '').startsWith('@') ? '' : inq.phone;
             const { items, note } = parseLegacyMessage(inq);
+            const isExpanded = expandedId === inq.id;
 
             return (
               <div
                 key={inq.id}
-                className="p-5 sm:p-6 rounded-2xl bg-[#0E1626] border border-slate-800 space-y-4 shadow-sm"
+                className={`rounded-2xl bg-[#0E1626] border transition-colors shadow-sm overflow-hidden ${
+                  isExpanded ? 'border-cyan-500/60' : 'border-slate-800 hover:border-slate-700'
+                }`}
               >
-                {/* Header row */}
-                <div className="flex flex-col sm:flex-row sm:items-start justify-between gap-3 pb-4 border-b border-slate-800/80">
-                  <div className="space-y-1.5">
+                {/* Compact Summary Row (Always Visible — Click to Toggle) */}
+                <button
+                  type="button"
+                  onClick={() => setExpandedId((cur) => (cur === inq.id ? null : inq.id))}
+                  className="w-full p-4 sm:p-5 flex items-center justify-between gap-4 text-left"
+                >
+                  <div className="min-w-0 flex-1 flex flex-col sm:flex-row sm:items-center gap-1.5 sm:gap-4">
+                    <div className="min-w-0 sm:w-52 shrink-0">
+                      <div className="flex items-center gap-2">
+                        <h3 className="text-base font-bold text-white truncate">
+                          {inq.company || inq.name}
+                        </h3>
+                        {inq.orderRef && (
+                          <span className="hidden md:inline-flex items-center gap-0.5 text-[10px] font-mono px-1.5 py-0.5 rounded bg-slate-900 text-cyan-400 border border-slate-800 shrink-0">
+                            {inq.orderRef}
+                          </span>
+                        )}
+                      </div>
+                      <div className="text-[11px] font-mono text-slate-500">
+                        {new Date(inq.receivedAt).toLocaleString([], {
+                          month: 'short',
+                          day: 'numeric',
+                          hour: '2-digit',
+                          minute: '2-digit',
+                        })}
+                      </div>
+                    </div>
+
+                    <div className="flex flex-wrap items-center gap-x-4 gap-y-1 text-xs font-mono min-w-0">
+                      <span className="text-slate-300 truncate max-w-[220px]">
+                        {inq.projectRef || 'Custom Setup'}
+                      </span>
+                      <span className="text-emerald-300 font-semibold shrink-0">
+                        {inq.budget || 'Unspecified'}
+                      </span>
+                    </div>
+                  </div>
+
+                  <div className="flex items-center gap-2.5 shrink-0">
+                    <span className={`text-[11px] font-mono px-2.5 py-0.5 rounded-md border font-semibold ${STATUS_STYLES[status] || STATUS_STYLES.New}`}>
+                      {status}
+                    </span>
+                    {isExpanded ? (
+                      <ChevronUp className="w-4 h-4 text-cyan-400" />
+                    ) : (
+                      <ChevronDown className="w-4 h-4 text-slate-400" />
+                    )}
+                  </div>
+                </button>
+
+                {/* Expanded Details Panel */}
+                {isExpanded && (
+                  <div className="px-4 sm:px-5 pb-5 pt-4 border-t border-slate-800/80 space-y-4">
+                    {/* Badges & Contact Links */}
                     <div className="flex flex-wrap items-center gap-2">
-                      <h3 className="text-lg font-bold text-white">
-                        {inq.company || inq.name}
-                      </h3>
                       <span
                         className={`inline-flex items-center gap-1 text-[10px] font-mono px-2 py-0.5 rounded-full border ${
                           isTelegram
@@ -239,113 +293,98 @@ export default function InquiriesAdminPage() {
                         </a>
                       )}
                     </div>
-                  </div>
 
-                  <div className="flex items-center gap-2 shrink-0">
-                    <span className={`text-[11px] font-mono px-2.5 py-0.5 rounded-md border font-semibold ${STATUS_STYLES[status] || STATUS_STYLES.New}`}>
-                      {status}
-                    </span>
-                    <span className="text-[11px] font-mono text-slate-500">
-                      {new Date(inq.receivedAt).toLocaleString([], {
-                        year: 'numeric',
-                        month: 'short',
-                        day: 'numeric',
-                        hour: '2-digit',
-                        minute: '2-digit',
-                      })}
-                    </span>
-                  </div>
-                </div>
-
-                {/* Structured metrics */}
-                <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 text-xs font-mono">
-                  <div className="p-3 rounded-xl bg-slate-900/80 border border-slate-800/80">
-                    <span className="text-slate-500 flex items-center gap-1.5 mb-1">
-                      <Package className="w-3.5 h-3.5 text-cyan-400" />
-                      Package / Scope
-                    </span>
-                    <span className="text-white font-semibold text-sm">
-                      {inq.projectRef || 'Custom Setup'}
-                    </span>
-                  </div>
-                  <div className="p-3 rounded-xl bg-slate-900/80 border border-slate-800/80">
-                    <span className="text-slate-500 flex items-center gap-1.5 mb-1">
-                      <DollarSign className="w-3.5 h-3.5 text-emerald-400" />
-                      Estimated Price
-                    </span>
-                    <span className="text-emerald-300 font-semibold text-sm">
-                      {inq.budget || 'Unspecified'}
-                    </span>
-                  </div>
-                  <div className="p-3 rounded-xl bg-slate-900/80 border border-slate-800/80">
-                    <span className="text-slate-500 flex items-center gap-1.5 mb-1">
-                      <Clock className="w-3.5 h-3.5 text-amber-400" />
-                      Target Timeline
-                    </span>
-                    <span className="text-white font-semibold text-sm">
-                      {inq.timeline || 'Flexible'}
-                    </span>
-                  </div>
-                </div>
-
-                {/* Included items list */}
-                {items.length > 0 && (
-                  <div className="p-3.5 rounded-xl bg-slate-950/60 border border-slate-800/70 space-y-2">
-                    <div className="text-[11px] font-mono text-slate-400 uppercase tracking-wider">
-                      Included Items ({items.length})
+                    {/* Structured metrics */}
+                    <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 text-xs font-mono">
+                      <div className="p-3 rounded-xl bg-slate-900/80 border border-slate-800/80">
+                        <span className="text-slate-500 flex items-center gap-1.5 mb-1">
+                          <Package className="w-3.5 h-3.5 text-cyan-400" />
+                          Package / Scope
+                        </span>
+                        <span className="text-white font-semibold text-sm">
+                          {inq.projectRef || 'Custom Setup'}
+                        </span>
+                      </div>
+                      <div className="p-3 rounded-xl bg-slate-900/80 border border-slate-800/80">
+                        <span className="text-slate-500 flex items-center gap-1.5 mb-1">
+                          <DollarSign className="w-3.5 h-3.5 text-emerald-400" />
+                          Estimated Price
+                        </span>
+                        <span className="text-emerald-300 font-semibold text-sm">
+                          {inq.budget || 'Unspecified'}
+                        </span>
+                      </div>
+                      <div className="p-3 rounded-xl bg-slate-900/80 border border-slate-800/80">
+                        <span className="text-slate-500 flex items-center gap-1.5 mb-1">
+                          <Clock className="w-3.5 h-3.5 text-amber-400" />
+                          Target Timeline
+                        </span>
+                        <span className="text-white font-semibold text-sm">
+                          {inq.timeline || 'Flexible'}
+                        </span>
+                      </div>
                     </div>
-                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-1.5">
-                      {items.map((it, idx) => (
-                        <div key={idx} className="flex items-start gap-2 text-xs text-slate-200">
-                          <CheckCircle2 className="w-3.5 h-3.5 text-cyan-400 shrink-0 mt-0.5" />
-                          <span>{it}</span>
+
+                    {/* Included items list */}
+                    {items.length > 0 && (
+                      <div className="p-3.5 rounded-xl bg-slate-950/60 border border-slate-800/70 space-y-2">
+                        <div className="text-[11px] font-mono text-slate-400 uppercase tracking-wider">
+                          Included Items ({items.length})
                         </div>
-                      ))}
+                        <div className="grid grid-cols-1 sm:grid-cols-2 gap-1.5">
+                          {items.map((it, idx) => (
+                            <div key={idx} className="flex items-start gap-2 text-xs text-slate-200">
+                              <CheckCircle2 className="w-3.5 h-3.5 text-cyan-400 shrink-0 mt-0.5" />
+                              <span>{it}</span>
+                            </div>
+                          ))}
+                        </div>
+                      </div>
+                    )}
+
+                    {/* Optional extra note */}
+                    {note && note !== 'Ordered ' + (inq.projectRef || '') + ' via Telegram Public Bot.' && (
+                      <div className="text-xs text-slate-300 bg-slate-950/50 p-3 rounded-xl border border-slate-800/60">
+                        <span className="text-slate-500 font-mono block mb-1">Client Note:</span>
+                        {note}
+                      </div>
+                    )}
+
+                    {/* Action buttons */}
+                    <div className="flex flex-wrap items-center justify-between gap-2 pt-2 border-t border-slate-800/70">
+                      <div className="flex flex-wrap items-center gap-2">
+                        {STATUS_OPTIONS.map((opt) => {
+                          const active = status === opt;
+                          return (
+                            <button
+                              key={opt}
+                              type="button"
+                              disabled={busyId === inq.id || active}
+                              onClick={() => handleStatusChange(inq.id, opt)}
+                              className={`px-3 py-1.5 rounded-lg text-xs font-mono border transition-all disabled:opacity-50 ${
+                                active
+                                  ? STATUS_STYLES[opt] + ' cursor-default font-bold'
+                                  : 'bg-slate-900 text-slate-400 border-slate-700 hover:text-white hover:border-slate-500'
+                              }`}
+                            >
+                              {opt === 'New' ? 'Mark New' : opt === 'Contacted' ? 'Mark Contacted' : 'Mark Closed'}
+                            </button>
+                          );
+                        })}
+                      </div>
+
+                      <button
+                        type="button"
+                        disabled={busyId === inq.id}
+                        onClick={() => handleDelete(inq.id)}
+                        className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-mono border border-rose-900/70 bg-rose-950/40 text-rose-300 hover:bg-rose-900/50 transition-colors disabled:opacity-50"
+                      >
+                        <Trash2 className="w-3.5 h-3.5" />
+                        Delete
+                      </button>
                     </div>
                   </div>
                 )}
-
-                {/* Optional extra note */}
-                {note && note !== 'Ordered ' + (inq.projectRef || '') + ' via Telegram Public Bot.' && (
-                  <div className="text-xs text-slate-300 bg-slate-950/50 p-3 rounded-xl border border-slate-800/60">
-                    <span className="text-slate-500 font-mono block mb-1">Client Note:</span>
-                    {note}
-                  </div>
-                )}
-
-                {/* Action buttons */}
-                <div className="flex flex-wrap items-center justify-between gap-2 pt-2 border-t border-slate-800/70">
-                  <div className="flex flex-wrap items-center gap-2">
-                    {STATUS_OPTIONS.map((opt) => {
-                      const active = status === opt;
-                      return (
-                        <button
-                          key={opt}
-                          type="button"
-                          disabled={busyId === inq.id || active}
-                          onClick={() => handleStatusChange(inq.id, opt)}
-                          className={`px-3 py-1.5 rounded-lg text-xs font-mono border transition-all disabled:opacity-50 ${
-                            active
-                              ? STATUS_STYLES[opt] + ' cursor-default font-bold'
-                              : 'bg-slate-900 text-slate-400 border-slate-700 hover:text-white hover:border-slate-500'
-                          }`}
-                        >
-                          {opt === 'New' ? 'Mark New' : opt === 'Contacted' ? 'Mark Contacted' : 'Mark Closed'}
-                        </button>
-                      );
-                    })}
-                  </div>
-
-                  <button
-                    type="button"
-                    disabled={busyId === inq.id}
-                    onClick={() => handleDelete(inq.id)}
-                    className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-mono border border-rose-900/70 bg-rose-950/40 text-rose-300 hover:bg-rose-900/50 transition-colors disabled:opacity-50"
-                  >
-                    <Trash2 className="w-3.5 h-3.5" />
-                    Delete
-                  </button>
-                </div>
               </div>
             );
           })}

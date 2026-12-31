@@ -4,6 +4,8 @@ import { useState, useEffect, useMemo, useCallback } from 'react';
 import {
   Calculator,
   CheckCircle2,
+  ChevronDown,
+  ChevronUp,
   ClipboardCopy,
   Download,
   Eye,
@@ -69,6 +71,7 @@ export default function AdminTelegramMiniApp() {
 
   // Inquiries state
   const [inqFilter, setInqFilter] = useState('All');
+  const [expandedInqId, setExpandedInqId] = useState(null);
 
   const showToast = useCallback((msg) => {
     setToast(msg);
@@ -679,106 +682,144 @@ export default function AdminTelegramMiniApp() {
                 const tgHandle = inq.telegramHandle || (String(inq.phone || '').startsWith('@') ? inq.phone : '');
                 const phoneVal = String(inq.phone || '').startsWith('@') ? '' : inq.phone;
                 const items = parseItems(inq);
+                const isExpanded = expandedInqId === inq.id;
 
                 return (
-                  <div key={inq.id} className={`rounded-2xl border p-4 space-y-3 ${theme.card}`}>
-                    <div className="flex items-start justify-between gap-2">
-                      <div className="min-w-0">
-                        <div className="font-bold text-sm truncate">{inq.company || inq.name}</div>
-                        <div className={`text-[11px] font-mono ${theme.muted}`}>
-                          {inq.orderRef ? `${inq.orderRef} · ` : ''}
-                          {new Date(inq.receivedAt).toLocaleDateString()}
+                  <div
+                    key={inq.id}
+                    className={`rounded-2xl border overflow-hidden transition-colors ${
+                      isExpanded ? 'border-cyan-500/60' : ''
+                    } ${theme.card}`}
+                  >
+                    {/* Compact clickable row */}
+                    <button
+                      type="button"
+                      onClick={() => {
+                        haptic('selection');
+                        setExpandedInqId((cur) => (cur === inq.id ? null : inq.id));
+                      }}
+                      className="w-full p-3.5 flex items-center justify-between gap-2 text-left"
+                    >
+                      <div className="min-w-0 flex-1">
+                        <div className="font-bold text-sm truncate">
+                          {inq.company || inq.name}
+                        </div>
+                        <div className={`text-[11px] font-mono truncate mt-0.5 ${theme.muted}`}>
+                          {inq.projectRef || 'Custom'} · <span className="text-cyan-500 font-semibold">{inq.budget || '—'}</span>
                         </div>
                       </div>
-                      <span className="text-[10px] font-mono font-bold px-2 py-0.5 rounded-full bg-cyan-500/15 text-cyan-500 border border-cyan-500/30">
-                        {status}
-                      </span>
-                    </div>
-
-                    <div className="flex flex-wrap gap-2 text-xs font-mono">
-                      {phoneVal && (
-                        <a
-                          href={`tel:${phoneVal}`}
-                          className={`inline-flex items-center gap-1 px-2.5 py-1 rounded-lg border text-emerald-500 ${theme.chip}`}
-                        >
-                          <Phone className="w-3 h-3" />
-                          {phoneVal}
-                        </a>
-                      )}
-                      {tgHandle && tgHandle.startsWith('@') && (
-                        <a
-                          href={`https://t.me/${tgHandle.slice(1)}`}
-                          target="_blank"
-                          rel="noreferrer"
-                          className={`inline-flex items-center gap-1 px-2.5 py-1 rounded-lg border text-sky-400 ${theme.chip}`}
-                        >
-                          <Send className="w-3 h-3" />
-                          {tgHandle}
-                        </a>
-                      )}
-                    </div>
-
-                    <div className="grid grid-cols-2 gap-2 text-xs font-mono">
-                      <div className={`p-2 rounded-lg border ${theme.chip}`}>
-                        <span className={`block text-[10px] ${theme.muted}`}>Package</span>
-                        <span className="font-bold">{inq.projectRef || 'Custom'}</span>
+                      <div className="flex items-center gap-1.5 shrink-0">
+                        <span className="text-[10px] font-mono font-bold px-2 py-0.5 rounded-full bg-cyan-500/15 text-cyan-500 border border-cyan-500/30">
+                          {status}
+                        </span>
+                        {isExpanded ? (
+                          <ChevronUp className="w-4 h-4 text-cyan-500" />
+                        ) : (
+                          <ChevronDown className={`w-4 h-4 ${theme.muted}`} />
+                        )}
                       </div>
-                      <div className={`p-2 rounded-lg border ${theme.chip}`}>
-                        <span className={`block text-[10px] ${theme.muted}`}>Price</span>
-                        <span className="font-bold text-cyan-500">{inq.budget || '—'}</span>
-                      </div>
-                    </div>
+                    </button>
 
-                    {items.length > 0 && (
-                      <div className={`text-[11px] space-y-1 ${theme.muted}`}>
-                        {items.map((it, idx) => (
-                          <div key={idx}>• {it}</div>
-                        ))}
-                      </div>
-                    )}
+                    {/* Expanded details */}
+                    {isExpanded && (
+                      <div className="px-3.5 pb-3.5 pt-3 border-t border-slate-500/15 space-y-3">
+                        <div className={`text-[11px] font-mono ${theme.muted}`}>
+                          {inq.orderRef ? `${inq.orderRef} · ` : ''}
+                          {new Date(inq.receivedAt).toLocaleString([], {
+                            month: 'short',
+                            day: 'numeric',
+                            hour: '2-digit',
+                            minute: '2-digit',
+                          })}
+                        </div>
 
-                    <div className="flex items-center justify-between gap-2 pt-2 border-t border-slate-500/15">
-                      <div className="flex gap-1.5">
-                        {['New', 'Contacted', 'Closed'].map((opt) => (
+                        <div className="flex flex-wrap gap-2 text-xs font-mono">
+                          {phoneVal && (
+                            <a
+                              href={`tel:${phoneVal}`}
+                              className={`inline-flex items-center gap-1 px-2.5 py-1 rounded-lg border text-emerald-500 ${theme.chip}`}
+                            >
+                              <Phone className="w-3 h-3" />
+                              {phoneVal}
+                            </a>
+                          )}
+                          {tgHandle && tgHandle.startsWith('@') && (
+                            <a
+                              href={`https://t.me/${tgHandle.slice(1)}`}
+                              target="_blank"
+                              rel="noreferrer"
+                              className={`inline-flex items-center gap-1 px-2.5 py-1 rounded-lg border text-sky-400 ${theme.chip}`}
+                            >
+                              <Send className="w-3 h-3" />
+                              {tgHandle}
+                            </a>
+                          )}
+                        </div>
+
+                        <div className="grid grid-cols-2 gap-2 text-xs font-mono">
+                          <div className={`p-2 rounded-lg border ${theme.chip}`}>
+                            <span className={`block text-[10px] ${theme.muted}`}>Package</span>
+                            <span className="font-bold">{inq.projectRef || 'Custom'}</span>
+                          </div>
+                          <div className={`p-2 rounded-lg border ${theme.chip}`}>
+                            <span className={`block text-[10px] ${theme.muted}`}>Timeline</span>
+                            <span className="font-bold">{inq.timeline || 'Flexible'}</span>
+                          </div>
+                        </div>
+
+                        {items.length > 0 && (
+                          <div className={`text-[11px] space-y-1 ${theme.muted}`}>
+                            {items.map((it, idx) => (
+                              <div key={idx}>• {it}</div>
+                            ))}
+                          </div>
+                        )}
+
+                        <div className="flex items-center justify-between gap-2 pt-2 border-t border-slate-500/15">
+                          <div className="flex gap-1.5">
+                            {['New', 'Contacted', 'Closed'].map((opt) => (
+                              <button
+                                key={opt}
+                                type="button"
+                                disabled={status === opt || busyKey === `st_${inq.id}`}
+                                onClick={async () => {
+                                  const r = await apiAction(
+                                    { action: 'update_inquiry_status', id: inq.id, status: opt },
+                                    `st_${inq.id}`
+                                  );
+                                  if (r) {
+                                    setInquiries((prev) =>
+                                      prev.map((x) => (x.id === inq.id ? { ...x, status: opt } : x))
+                                    );
+                                    haptic('success');
+                                  }
+                                }}
+                                className={`px-2.5 py-1 rounded-lg border text-[11px] font-mono font-semibold ${
+                                  status === opt ? 'bg-cyan-600 text-white border-cyan-600' : theme.chip
+                                }`}
+                              >
+                                {opt}
+                              </button>
+                            ))}
+                          </div>
                           <button
-                            key={opt}
                             type="button"
-                            disabled={status === opt || busyKey === `st_${inq.id}`}
                             onClick={async () => {
-                              const r = await apiAction(
-                                { action: 'update_inquiry_status', id: inq.id, status: opt },
-                                `st_${inq.id}`
-                              );
+                              if (!window.confirm('Delete this inquiry?')) return;
+                              const r = await apiAction({ action: 'delete_inquiry', id: inq.id }, `del_${inq.id}`);
                               if (r) {
-                                setInquiries((prev) =>
-                                  prev.map((x) => (x.id === inq.id ? { ...x, status: opt } : x))
-                                );
-                                haptic('success');
+                                setInquiries((prev) => prev.filter((x) => x.id !== inq.id));
+                                setExpandedInqId(null);
+                                haptic('warning');
                               }
                             }}
-                            className={`px-2.5 py-1 rounded-lg border text-[11px] font-mono font-semibold ${
-                              status === opt ? 'bg-cyan-600 text-white border-cyan-600' : theme.chip
-                            }`}
+                            className="p-1.5 rounded-lg border border-rose-900/50 text-rose-400"
                           >
-                            {opt}
+                            <Trash2 className="w-3.5 h-3.5" />
                           </button>
-                        ))}
+                        </div>
                       </div>
-                      <button
-                        type="button"
-                        onClick={async () => {
-                          if (!window.confirm('Delete this inquiry?')) return;
-                          const r = await apiAction({ action: 'delete_inquiry', id: inq.id }, `del_${inq.id}`);
-                          if (r) {
-                            setInquiries((prev) => prev.filter((x) => x.id !== inq.id));
-                            haptic('warning');
-                          }
-                        }}
-                        className="p-1.5 rounded-lg border border-rose-900/50 text-rose-400"
-                      >
-                        <Trash2 className="w-3.5 h-3.5" />
-                      </button>
-                    </div>
+                    )}
                   </div>
                 );
               })
