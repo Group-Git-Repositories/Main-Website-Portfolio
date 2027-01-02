@@ -1,8 +1,20 @@
 'use client';
 
-import { useState } from 'react';
+import { useState, useEffect, useMemo } from 'react';
 import { Monitor, Tablet, Smartphone, ExternalLink, Globe, Eye, RotateCw } from 'lucide-react';
 import SmartImage from '../ui/SmartImage';
+
+function appendThemeParam(url, theme) {
+  if (!url) return '';
+  try {
+    const parsed = new URL(url);
+    parsed.searchParams.set('theme', theme);
+    return parsed.toString();
+  } catch {
+    const sep = url.includes('?') ? '&' : '?';
+    return `${url}${sep}theme=${theme}`;
+  }
+}
 
 export default function DeviceViewportFrame({ project }) {
   const isMobileOptimized = Boolean(
@@ -11,6 +23,19 @@ export default function DeviceViewportFrame({ project }) {
       project?.id === 'proj-rest-06'
   );
   const liveUrl = project?.liveUrl || '';
+
+  const [siteTheme, setSiteTheme] = useState('dark');
+  useEffect(() => {
+    const sync = () => {
+      setSiteTheme(document.documentElement.classList.contains('dark') ? 'dark' : 'light');
+    };
+    sync();
+    const observer = new MutationObserver(sync);
+    observer.observe(document.documentElement, { attributes: true, attributeFilter: ['class'] });
+    return () => observer.disconnect();
+  }, []);
+
+  const themedLiveUrl = useMemo(() => appendThemeParam(liveUrl, siteTheme), [liveUrl, siteTheme]);
 
   // Default to interactive iframe view if liveUrl is available, otherwise mockup
   const [device, setDevice] = useState(isMobileOptimized ? 'mobile' : 'desktop'); // 'desktop' | 'tablet' | 'mobile'
@@ -32,18 +57,18 @@ export default function DeviceViewportFrame({ project }) {
   };
 
   return (
-    <div className="w-full bg-[#0B0F19] rounded-2xl border border-slate-800 shadow-2xl overflow-hidden">
+    <div className="w-full bg-white dark:bg-[#0B0F19] rounded-2xl border border-slate-200 dark:border-slate-800 shadow-2xl overflow-hidden">
       {/* Device & Mode Control Bar */}
-      <div className="px-3 sm:px-4 py-3 bg-[#070B16] border-b border-slate-800 flex flex-wrap items-center justify-between gap-2.5 text-xs font-mono">
+      <div className="px-3 sm:px-4 py-3 bg-slate-50 dark:bg-[#070B16] border-b border-slate-200 dark:border-slate-800 flex flex-wrap items-center justify-between gap-2.5 text-xs font-mono">
         {/* Device Switcher */}
-        <div className="flex items-center gap-1 bg-slate-900/90 p-1 rounded-lg border border-slate-800">
+        <div className="flex items-center gap-1 bg-white dark:bg-slate-900/90 p-1 rounded-lg border border-slate-200 dark:border-slate-800">
           <button
             type="button"
             onClick={() => setDevice('desktop')}
             className={`flex items-center gap-1.5 px-2.5 py-1.5 rounded transition-colors cursor-pointer ${
               device === 'desktop'
-                ? 'bg-cyan-500/20 text-cyan-400 font-semibold border border-cyan-500/30'
-                : 'text-slate-400 hover:text-slate-200'
+                ? 'bg-cyan-500/15 dark:bg-cyan-500/20 text-cyan-700 dark:text-cyan-400 font-semibold border border-cyan-500/30'
+                : 'text-slate-600 hover:text-slate-900 dark:text-slate-400 dark:hover:text-slate-200'
             }`}
             title="Desktop 1440px Viewport"
           >
@@ -56,8 +81,8 @@ export default function DeviceViewportFrame({ project }) {
             onClick={() => setDevice('tablet')}
             className={`flex items-center gap-1.5 px-2.5 py-1.5 rounded transition-colors cursor-pointer ${
               device === 'tablet'
-                ? 'bg-cyan-500/20 text-cyan-400 font-semibold border border-cyan-500/30'
-                : 'text-slate-400 hover:text-slate-200'
+                ? 'bg-cyan-500/15 dark:bg-cyan-500/20 text-cyan-700 dark:text-cyan-400 font-semibold border border-cyan-500/30'
+                : 'text-slate-600 hover:text-slate-900 dark:text-slate-400 dark:hover:text-slate-200'
             }`}
             title="Tablet 768px Viewport"
           >
@@ -70,8 +95,8 @@ export default function DeviceViewportFrame({ project }) {
             onClick={() => setDevice('mobile')}
             className={`flex items-center gap-1.5 px-2.5 py-1.5 rounded transition-colors cursor-pointer ${
               device === 'mobile'
-                ? 'bg-cyan-500/20 text-cyan-400 font-semibold border border-cyan-500/30'
-                : 'text-slate-400 hover:text-slate-200'
+                ? 'bg-cyan-500/15 dark:bg-cyan-500/20 text-cyan-700 dark:text-cyan-400 font-semibold border border-cyan-500/30'
+                : 'text-slate-600 hover:text-slate-900 dark:text-slate-400 dark:hover:text-slate-200'
             }`}
             title="Mobile 375px Viewport"
           >
@@ -83,7 +108,7 @@ export default function DeviceViewportFrame({ project }) {
         {/* View Mode Switcher (Interactive Iframe vs HD Mockup) */}
         <div className="flex items-center gap-2">
           {liveUrl && (
-            <div className="flex items-center gap-1 bg-slate-900/90 p-1 rounded-lg border border-slate-800">
+            <div className="flex items-center gap-1 bg-white dark:bg-slate-900/90 p-1 rounded-lg border border-slate-200 dark:border-slate-800">
               <button
                 type="button"
                 onClick={() => {
@@ -92,12 +117,12 @@ export default function DeviceViewportFrame({ project }) {
                 }}
                 className={`flex items-center gap-1.5 px-2.5 py-1.5 rounded transition-colors cursor-pointer ${
                   viewMode === 'iframe'
-                    ? 'bg-cyan-500/20 text-cyan-400 font-bold border border-cyan-500/30'
-                    : 'text-slate-400 hover:text-slate-200'
+                    ? 'bg-cyan-500/15 dark:bg-cyan-500/20 text-cyan-700 dark:text-cyan-400 font-bold border border-cyan-500/30'
+                    : 'text-slate-600 hover:text-slate-900 dark:text-slate-400 dark:hover:text-slate-200'
                 }`}
                 title="Live interactive browsing"
               >
-                <Globe className="w-3 h-3 text-cyan-400" />
+                <Globe className="w-3 h-3 text-cyan-600 dark:text-cyan-400" />
                 <span>Interactive</span>
               </button>
               <button
@@ -105,8 +130,8 @@ export default function DeviceViewportFrame({ project }) {
                 onClick={() => setViewMode('mockup')}
                 className={`flex items-center gap-1.5 px-2.5 py-1.5 rounded transition-colors cursor-pointer ${
                   viewMode === 'mockup'
-                    ? 'bg-slate-800 text-white font-semibold'
-                    : 'text-slate-400 hover:text-slate-200'
+                    ? 'bg-slate-200 text-slate-900 dark:bg-slate-800 dark:text-white font-semibold'
+                    : 'text-slate-600 hover:text-slate-900 dark:text-slate-400 dark:hover:text-slate-200'
                 }`}
                 title="Static high-definition capture"
               >
@@ -121,7 +146,7 @@ export default function DeviceViewportFrame({ project }) {
             <button
               type="button"
               onClick={handleRefreshIframe}
-              className="p-1.5 rounded bg-slate-900 border border-slate-800 text-slate-400 hover:text-white transition-colors cursor-pointer"
+              className="p-1.5 rounded bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 text-slate-600 hover:text-slate-900 dark:text-slate-400 dark:hover:text-white transition-colors cursor-pointer"
               title="Reload Simulator"
               aria-label="Reload Simulator"
             >
@@ -132,10 +157,10 @@ export default function DeviceViewportFrame({ project }) {
           {/* External Live Link */}
           {liveUrl && (
             <a
-              href={liveUrl}
+              href={themedLiveUrl}
               target="_blank"
               rel="noopener noreferrer"
-              className="flex items-center gap-1.5 px-2.5 py-1.5 rounded bg-slate-900 border border-slate-800 text-slate-300 hover:text-cyan-400 hover:border-cyan-500/30 transition-colors"
+              className="flex items-center gap-1.5 px-2.5 py-1.5 rounded bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 text-slate-700 hover:text-cyan-700 dark:text-slate-300 dark:hover:text-cyan-400 hover:border-cyan-500/30 transition-colors"
             >
               <span>Visit Site</span>
               <ExternalLink className="w-3 h-3" />
@@ -172,11 +197,11 @@ export default function DeviceViewportFrame({ project }) {
       )}
 
       {/* Screen Frame Container */}
-      <div className="p-3 sm:p-6 flex items-center justify-center bg-[#070B16] min-h-[380px] sm:min-h-[500px] overflow-hidden">
+      <div className="p-3 sm:p-6 flex items-center justify-center bg-slate-100 dark:bg-[#070B16] min-h-[380px] sm:min-h-[500px] overflow-hidden">
         {/* 1. Live Interactive Iframe Display */}
         {viewMode === 'iframe' && liveUrl ? (
           <div
-            className={`transition-all duration-300 mx-auto shadow-2xl rounded-2xl overflow-hidden border border-slate-700 bg-white relative flex flex-col ${
+            className={`transition-all duration-300 mx-auto shadow-2xl rounded-2xl overflow-hidden border border-slate-300 dark:border-slate-700 bg-white relative flex flex-col ${
               device === 'mobile'
                 ? 'w-[320px] sm:w-[375px] h-[600px] max-h-[75vh]'
                 : device === 'tablet'
@@ -185,10 +210,10 @@ export default function DeviceViewportFrame({ project }) {
             }`}
           >
             {/* Device Frame Top Bar (Simulates browser / phone header) */}
-            <div className="px-3 py-1.5 bg-slate-900 border-b border-slate-800 flex items-center justify-between text-[11px] font-mono text-slate-400 select-none shrink-0">
+            <div className="px-3 py-1.5 bg-slate-100 dark:bg-slate-900 border-b border-slate-200 dark:border-slate-800 flex items-center justify-between text-[11px] font-mono text-slate-600 dark:text-slate-400 select-none shrink-0">
               <div className="flex items-center gap-1.5">
                 <span className="w-2 h-2 rounded-full bg-emerald-500 animate-pulse" />
-                <span className="text-slate-300 font-semibold truncate max-w-[180px] sm:max-w-[280px]">
+                <span className="text-slate-800 dark:text-slate-300 font-semibold truncate max-w-[180px] sm:max-w-[280px]">
                   {project?.title} Live Simulator
                 </span>
               </div>
@@ -209,7 +234,7 @@ export default function DeviceViewportFrame({ project }) {
 
             {/* Iframe Loading Indicator */}
             {iframeLoading && (
-              <div className="absolute inset-x-0 top-8 bottom-0 bg-[#0E1626] flex flex-col items-center justify-center gap-3 z-10 text-slate-400 text-xs font-mono">
+              <div className="absolute inset-x-0 top-8 bottom-0 bg-slate-50 dark:bg-[#0E1626] flex flex-col items-center justify-center gap-3 z-10 text-slate-600 dark:text-slate-400 text-xs font-mono">
                 <div className="w-7 h-7 border-2 border-cyan-500/20 border-t-cyan-400 rounded-full animate-spin" />
                 <span>Loading interactive simulator...</span>
               </div>
@@ -217,8 +242,8 @@ export default function DeviceViewportFrame({ project }) {
 
             {/* Real Interactive Website Iframe */}
             <iframe
-              key={iframeKey}
-              src={liveUrl}
+              key={`${iframeKey}-${siteTheme}`}
+              src={themedLiveUrl}
               title={`${project?.title || 'Project'} live demo`}
               className="w-full flex-1 border-0 bg-white"
               sandbox="allow-scripts allow-same-origin allow-forms allow-popups allow-modals allow-downloads allow-top-navigation-by-user-activation"
@@ -229,7 +254,7 @@ export default function DeviceViewportFrame({ project }) {
         ) : (
           /* 2. HD Mockup Display */
           <div
-            className={`transition-all duration-300 mx-auto shadow-2xl rounded-xl overflow-hidden border border-slate-800 bg-[#0E1626] relative ${
+            className={`transition-all duration-300 mx-auto shadow-2xl rounded-xl overflow-hidden border border-slate-200 dark:border-slate-800 bg-white dark:bg-[#0E1626] relative ${
               device === 'mobile'
                 ? 'w-[280px] sm:w-[320px] aspect-[9/16]'
                 : device === 'tablet'

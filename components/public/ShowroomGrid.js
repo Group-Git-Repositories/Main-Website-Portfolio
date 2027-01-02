@@ -133,9 +133,6 @@ export default function ShowroomGrid({ projects = [], onSelectProjectForQuote })
                       <h3 className="text-base sm:text-lg font-bold text-slate-900 dark:text-white tracking-tight leading-snug group-hover/desc:text-cyan-600 dark:group-hover/desc:text-cyan-400 transition-colors">
                         {p.title}
                       </h3>
-                      <p className="mt-1 text-xs sm:text-sm text-slate-600 dark:text-slate-300 line-clamp-2 leading-snug">
-                        {p.tagline || p.description}
-                      </p>
                       <span className="mt-1 inline-flex items-center gap-1 text-[11px] font-mono font-semibold text-cyan-600 dark:text-cyan-400 group-hover/desc:underline">
                         <Info className="w-3 h-3 shrink-0" />
                         <span>Read full description</span>
@@ -171,30 +168,30 @@ export default function ShowroomGrid({ projects = [], onSelectProjectForQuote })
             }
           }}
         >
-          <div className="bg-[#070B16] w-full max-w-5xl h-full sm:h-auto sm:max-h-[94vh] rounded-2xl border border-slate-800 shadow-2xl flex flex-col overflow-hidden">
+          <div className="bg-white dark:bg-[#070B16] w-full max-w-5xl h-full sm:h-auto sm:max-h-[94vh] rounded-2xl border border-slate-200 dark:border-slate-800 shadow-2xl flex flex-col overflow-hidden">
             {/* Modal Header */}
-            <div className="p-3.5 sm:px-6 bg-[#0E1626] border-b border-slate-800 flex items-center justify-between shrink-0">
+            <div className="p-3.5 sm:px-6 bg-slate-50 dark:bg-[#0E1626] border-b border-slate-200 dark:border-slate-800 flex items-center justify-between shrink-0">
               <div>
                 <div className="flex items-center gap-2">
-                  <div className="text-[11px] font-mono uppercase tracking-widest text-cyan-400 font-semibold">
+                  <div className="text-[11px] font-mono uppercase tracking-widest text-cyan-700 dark:text-cyan-400 font-semibold">
                     {activeModalProject.category} Sample
                   </div>
                   {(activeModalProject.bestViewedOnMobile ||
                     activeModalProject.category?.toLowerCase().includes('qr menu') ||
                     activeModalProject.id === 'proj-rest-06') && (
-                    <span className="text-[10px] font-mono font-semibold px-2 py-0.5 rounded-full bg-amber-500/20 border border-amber-500/40 text-amber-300">
+                    <span className="text-[10px] font-mono font-semibold px-2 py-0.5 rounded-full bg-amber-500/15 dark:bg-amber-500/20 border border-amber-500/40 text-amber-700 dark:text-amber-300">
                       Best View on Mobile
                     </span>
                   )}
                 </div>
-                <h3 className="text-base sm:text-xl font-bold text-white tracking-tight">
+                <h3 className="text-base sm:text-xl font-bold text-slate-900 dark:text-white tracking-tight">
                   {activeModalProject.title}
                 </h3>
               </div>
               <button
                 type="button"
                 onClick={() => setActiveModalProject(null)}
-                className="w-10 h-10 sm:w-11 sm:h-11 flex items-center justify-center text-slate-400 hover:text-white hover:bg-slate-800 rounded-xl transition-colors touch-manipulation cursor-pointer"
+                className="w-10 h-10 sm:w-11 sm:h-11 flex items-center justify-center text-slate-500 hover:text-slate-900 hover:bg-slate-200/70 dark:text-slate-400 dark:hover:text-white dark:hover:bg-slate-800 rounded-xl transition-colors touch-manipulation cursor-pointer"
                 aria-label="Close Preview"
               >
                 <X className="w-5 h-5" />
@@ -206,19 +203,19 @@ export default function ShowroomGrid({ projects = [], onSelectProjectForQuote })
               <DeviceViewportFrame project={activeModalProject} />
 
               {/* Description & Action */}
-              <div className="grid grid-cols-1 md:grid-cols-3 gap-5 bg-[#0E1626] p-4 sm:p-6 rounded-2xl border border-slate-800">
+              <div className="grid grid-cols-1 md:grid-cols-3 gap-5 bg-slate-50 dark:bg-[#0E1626] p-4 sm:p-6 rounded-2xl border border-slate-200 dark:border-slate-800">
                 <div className="md:col-span-2 space-y-3">
-                  <h4 className="text-xs font-mono text-cyan-400 uppercase font-semibold">
+                  <h4 className="text-xs font-mono text-cyan-700 dark:text-cyan-400 uppercase font-semibold">
                     About This Website
                   </h4>
-                  <p className="text-sm sm:text-base text-slate-300 leading-relaxed">
+                  <p className="text-sm sm:text-base text-slate-600 dark:text-slate-300 leading-relaxed">
                     {activeModalProject.description}
                   </p>
                 </div>
 
-                <div className="space-y-4 md:border-l md:border-slate-800 md:pl-6 flex flex-col justify-between pt-4 md:pt-0 border-t md:border-t-0 border-slate-800">
+                <div className="space-y-4 md:border-l md:border-slate-200 dark:md:border-slate-800 md:pl-6 flex flex-col justify-between pt-4 md:pt-0 border-t md:border-t-0 border-slate-200 dark:border-slate-800">
                   <div className="space-y-1.5">
-                    <div className="flex items-center gap-1.5 text-xs font-mono text-cyan-400">
+                    <div className="flex items-center gap-1.5 text-xs font-mono text-cyan-700 dark:text-cyan-400">
                       <Clock className="w-3.5 h-3.5 shrink-0" />
                       <span>Ready in ~{activeModalProject.specs?.turnaroundDays || '14'} Days</span>
                     </div>
@@ -280,7 +277,13 @@ export default function ShowroomGrid({ projects = [], onSelectProjectForQuote })
             </div>
 
             {/* Scrollable Body */}
-            <div className="p-4 sm:p-5 overflow-y-auto space-y-4">
+            <div className="p-4 sm:p-5 overflow-y-auto space-y-3.5">
+              {descriptionModalProject.tagline &&
+                descriptionModalProject.tagline !== descriptionModalProject.description && (
+                  <p className="text-sm font-semibold text-slate-900 dark:text-white leading-snug">
+                    {descriptionModalProject.tagline}
+                  </p>
+                )}
               <p className="text-sm sm:text-base text-slate-700 dark:text-slate-200 leading-relaxed">
                 {descriptionModalProject.description || descriptionModalProject.tagline}
               </p>

@@ -31,19 +31,6 @@ export default function ThemeToggle({ showLabel = false, className = '' }) {
 
   const toggle = (e) => {
     const next = theme === 'dark' ? 'light' : 'dark';
-    const prefersReduced =
-      typeof window !== 'undefined' &&
-      window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
-
-    if (
-      typeof document === 'undefined' ||
-      !document.startViewTransition ||
-      prefersReduced
-    ) {
-      applyTheme(next);
-      return;
-    }
-
     const rect = e.currentTarget.getBoundingClientRect();
     const x = rect.left + rect.width / 2;
     const y = rect.top + rect.height / 2;
@@ -52,29 +39,42 @@ export default function ThemeToggle({ showLabel = false, className = '' }) {
       Math.max(y, window.innerHeight - y)
     );
 
-    const transition = document.startViewTransition(() => {
-      flushSync(() => {
-        applyTheme(next);
-      });
-    });
+    const root = document.documentElement;
+    root.style.setProperty('--vt-x', `${x}px`);
+    root.style.setProperty('--vt-y', `${y}px`);
+    root.style.setProperty('--vt-r', `${endRadius}px`);
 
-    transition.ready
-      .then(() => {
-        document.documentElement.animate(
-          {
-            clipPath: [
-              `circle(0px at ${x}px ${y}px)`,
-              `circle(${endRadius}px at ${x}px ${y}px)`,
-            ],
-          },
-          {
-            duration: 500,
-            easing: 'cubic-bezier(0.22, 1, 0.36, 1)',
-            pseudoElement: '::view-transition-new(root)',
-          }
-        );
-      })
-      .catch(() => {});
+    if (typeof document !== 'undefined' && document.startViewTransition) {
+      try {
+        document.startViewTransition(() => {
+          flushSync(() => {
+            applyTheme(next);
+          });
+        });
+        return;
+      } catch {}
+    }
+
+    // Pure CSS expanding circle fallback for browsers without View Transitions
+    const overlay = document.createElement('div');
+    overlay.style.cssText = `
+      position: fixed;
+      inset: 0;
+      z-index: 99999;
+      pointer-events: none;
+      background: ${next === 'dark' ? '#070B16' : '#ffffff'};
+      clip-path: circle(0px at ${x}px ${y}px);
+      transition: clip-path 1200ms cubic-bezier(0.22, 1, 0.36, 1), opacity 300ms ease;
+    `;
+    document.body.appendChild(overlay);
+    requestAnimationFrame(() => {
+      overlay.style.clipPath = `circle(${endRadius}px at ${x}px ${y}px)`;
+    });
+    setTimeout(() => {
+      applyTheme(next);
+      overlay.style.opacity = '0';
+      setTimeout(() => overlay.remove(), 320);
+    }, 900);
   };
 
   const isDark = mounted ? theme === 'dark' : true;
