@@ -239,6 +239,39 @@
         "Touch Navigation Cards",
         "Table Reservation System"
       ]
+    },
+    {
+      "id": "proj-rest-07",
+      "title": "Oasis Coffee",
+      "tagline": "Cozy neighborhood café digital menu in Lebu Medhanialem, Addis Ababa — rich coffee, spiced teas, and cold drinks",
+      "category": "Digital QR Menu Express",
+      "featured": false,
+      "mockups": {
+        "desktop": "/projects/oasis_desktop.png",
+        "tablet": "/projects/oasis_tablet.png",
+        "mobile": "/projects/oasis_mobile.png"
+      },
+      "liveUrl": "https://oasis-coffee-fx74.vercel.app/",
+      "deliverables": [
+        "Hot, Cold & Additional Drinks Digital Menu",
+        "Live Drink Search & Category Filtering Tabs",
+        "Interactive Photo Gallery & Neighborhood Story",
+        "Google Maps Location Link & Dark/Light Mode"
+      ],
+      "specs": {
+        "turnaroundDays": 7,
+        "showTurnaround": true,
+        "startingPrice": "",
+        "showPrice": false,
+        "enableOrderCta": true,
+        "hidePrice": true
+      },
+      "description": "A warm neighborhood café website and digital QR menu for Oasis Coffee in Lebu Medhanialem, Addis Ababa. Visitors can browse 24 hot, cold, and specialty drinks with live search and category tabs, explore the café atmosphere gallery, switch between light and dark themes, and find directions on Google Maps.",
+      "techStack": [
+        "Digital Café Menu",
+        "Search & Category Tabs",
+        "Dark & Light Mode"
+      ]
     }
   ],
   "services": [
@@ -246,7 +279,7 @@
       "id": "srv-qr-menu",
       "title": "Digital QR Code Menu Website",
       "summary": "Ultra-fast contactless digital menu for restaurant tables. Guests scan with their phone camera to view full menus with photos, prices, and fasting/non-fasting tabs.",
-      "startingPrice": "5,000 Birr",
+      "startingPrice": "",
       "turnaround": "7 Days",
       "features": [
         "Opens in under 1 second on mobile data",
@@ -259,7 +292,7 @@
       "id": "srv-full-restaurant",
       "title": "Complete Restaurant & Table Booking Website",
       "summary": "Full multi-page restaurant website with online table booking, chef specials, high-resolution food gallery, working hours, and Google Maps integration.",
-      "startingPrice": "10,500 Birr",
+      "startingPrice": "",
       "turnaround": "14 Days",
       "features": [
         "Online table reservation & VIP dining requests",
@@ -272,7 +305,7 @@
       "id": "srv-online-ordering",
       "title": "WhatsApp & Telegram Food Ordering System",
       "summary": "Turn online visitors into paying takeaway and delivery clients. Customers select items and dispatch the order directly to your restaurant's WhatsApp or Telegram.",
-      "startingPrice": "24,000 Birr",
+      "startingPrice": "",
       "turnaround": "14 Days",
       "features": [
         "Direct-to-WhatsApp and Telegram instant checkout",
@@ -286,7 +319,7 @@
     {
       "id": "pkg-qr-menu",
       "name": "QR Digital Menu",
-      "price": "5,000 Birr",
+      "price": "",
       "idealFor": "Cafés, bakeries, juice bars, and quick-service food spots",
       "turnaround": "7 Days",
       "features": [
@@ -299,7 +332,7 @@
     {
       "id": "pkg-standard-restaurant",
       "name": "Standard Restaurant & Bar",
-      "price": "10,500 Birr",
+      "price": "",
       "popular": true,
       "idealFor": "Traditional Ethiopian restaurants, lounges, and family dining",
       "turnaround": "14 Days",
@@ -315,7 +348,7 @@
     {
       "id": "pkg-premium-dining",
       "name": "Premium Dining & Multi-Branch",
-      "price": "28,000 Birr",
+      "price": "",
       "idealFor": "Multi-branch restaurant chains, luxury hotel dining, and high-volume lounges",
       "turnaround": "14 Days",
       "features": [
@@ -387,5 +420,5 @@
       "answer": "የQR ኮድ ሜኑ ከ 5 እስከ 7 ቀናት ውስጥ ዝግጁ ይሆናል። ሙሉ የሬስቶራንት ድረ-ገጽ ደግሞ ከ 10 እስከ 14 ቀናት ውስጥ ተጠናቆ ለስራ ዝግጁ ይሆናል።"
     }
   ],
-  "lastSaved": "2026-11-07T15:34:34.894Z"
+  "lastSaved": "2026-12-02T09:01:43.848Z"
 }
