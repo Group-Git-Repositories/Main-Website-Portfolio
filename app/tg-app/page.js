@@ -21,6 +21,7 @@ import {
   calculatePackageTotal,
   formatEtb,
 } from '../../lib/pricing';
+import SmartImage from '../../components/ui/SmartImage';
 
 const PACKAGE_META = {
   qr: {
@@ -78,8 +79,24 @@ export default function PublicTelegramMiniApp() {
   const [errorMsg, setErrorMsg] = useState('');
   const [confirmation, setConfirmation] = useState(null);
   const [tgUser, setTgUser] = useState(null);
+  const [imgRetryKey, setImgRetryKey] = useState(0);
 
   const isAm = lang === 'am';
+
+  // Refresh images when Telegram Mini App resumes from background (prevents WebView eviction)
+  useEffect(() => {
+    const refreshImages = () => setImgRetryKey((k) => k + 1);
+    const onVisibility = () => {
+      if (document.visibilityState === 'visible') refreshImages();
+    };
+    document.addEventListener('visibilitychange', onVisibility);
+    const tg = window?.Telegram?.WebApp;
+    tg?.onEvent?.('activated', refreshImages);
+    return () => {
+      document.removeEventListener('visibilitychange', onVisibility);
+      tg?.offEvent?.('activated', refreshImages);
+    };
+  }, []);
 
   // Init Telegram WebApp theme + user + live content
   useEffect(() => {
@@ -426,9 +443,12 @@ export default function PublicTelegramMiniApp() {
                       )}
                     </div>
                     <div className="aspect-video w-full bg-slate-950 flex items-center justify-center overflow-hidden">
-                      <img
+                      <SmartImage
                         src={meta.image}
                         alt={pkg.nameEn}
+                        loading="eager"
+                        decoding="sync"
+                        retryKey={imgRetryKey}
                         className="w-full h-full object-contain"
                       />
                     </div>

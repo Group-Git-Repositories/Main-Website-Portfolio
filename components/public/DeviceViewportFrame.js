@@ -2,9 +2,14 @@
 
 import { useState } from 'react';
 import { Monitor, Tablet, Smartphone, ExternalLink, Globe, Eye, RotateCw } from 'lucide-react';
+import SmartImage from '../ui/SmartImage';
 
 export default function DeviceViewportFrame({ project }) {
-  const isMobileOptimized = Boolean(project?.bestViewedOnMobile || project?.id === 'proj-rest-06');
+  const isMobileOptimized = Boolean(
+    project?.bestViewedOnMobile ||
+      project?.category?.toLowerCase().includes('qr menu') ||
+      project?.id === 'proj-rest-06'
+  );
   const liveUrl = project?.liveUrl || '';
 
   // Default to interactive iframe view if liveUrl is available, otherwise mockup
@@ -243,9 +248,10 @@ export default function DeviceViewportFrame({ project }) {
             )}
 
             {currentMockup ? (
-              <img
+              <SmartImage
                 src={currentMockup}
                 alt={`${project?.title} ${device} preview`}
+                loading="eager"
                 className="w-full h-full object-cover object-top"
               />
             ) : (

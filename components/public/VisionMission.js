@@ -28,7 +28,7 @@ export default function VisionMission({ company = {} }) {
         <div className="max-w-3xl mb-10 sm:mb-16">
           <div className="text-xs font-mono font-semibold tracking-wider text-cyan-700 dark:text-cyan-400 uppercase mb-3 flex items-center gap-2">
             <span className="inline-block w-2 h-2 rounded-full bg-cyan-500 animate-pulse" />
-            <span>ራዕይ እና ተልዕኮ • Vision & Mission</span>
+            <span>Vision & Mission</span>
           </div>
           <h2 className="text-2xl xs:text-3xl sm:text-4xl lg:text-5xl font-extrabold tracking-tight text-slate-900 dark:text-white mb-3 sm:mb-4">
             Our Purpose & Commitment
@@ -57,7 +57,7 @@ export default function VisionMission({ company = {} }) {
                   <Compass className="w-6 h-6 sm:w-7 sm:h-7 stroke-[1.75]" />
                 </div>
                 <span className="text-[11px] font-mono font-semibold px-3 py-1 rounded-full bg-cyan-50 dark:bg-cyan-950/80 text-cyan-700 dark:text-cyan-300 border border-cyan-200 dark:border-cyan-500/30 uppercase tracking-wider">
-                  ራዕያችን • The Vision
+                  The Vision
                 </span>
               </div>
 
@@ -101,7 +101,7 @@ export default function VisionMission({ company = {} }) {
                   <Target className="w-6 h-6 sm:w-7 sm:h-7 stroke-[1.75]" />
                 </div>
                 <span className="text-[11px] font-mono font-semibold px-3 py-1 rounded-full bg-blue-50 dark:bg-blue-950/80 text-blue-700 dark:text-blue-300 border border-blue-200 dark:border-blue-500/30 uppercase tracking-wider">
-                  ተልዕኳችን • The Mission
+                  The Mission
                 </span>
               </div>
 

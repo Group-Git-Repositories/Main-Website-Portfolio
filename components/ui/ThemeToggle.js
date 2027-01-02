@@ -1,6 +1,7 @@
 'use client';
 
 import { useState, useEffect } from 'react';
+import { flushSync } from 'react-dom';
 import { Sun, Moon } from 'lucide-react';
 
 export default function ThemeToggle({ showLabel = false, className = '' }) {
@@ -18,8 +19,7 @@ export default function ThemeToggle({ showLabel = false, className = '' }) {
     }
   }, []);
 
-  const toggle = () => {
-    const next = theme === 'dark' ? 'light' : 'dark';
+  const applyTheme = (next) => {
     setTheme(next);
     localStorage.setItem('hope_theme', next);
     if (next === 'dark') {
@@ -27,6 +27,54 @@ export default function ThemeToggle({ showLabel = false, className = '' }) {
     } else {
       document.documentElement.classList.remove('dark');
     }
+  };
+
+  const toggle = (e) => {
+    const next = theme === 'dark' ? 'light' : 'dark';
+    const prefersReduced =
+      typeof window !== 'undefined' &&
+      window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
+
+    if (
+      typeof document === 'undefined' ||
+      !document.startViewTransition ||
+      prefersReduced
+    ) {
+      applyTheme(next);
+      return;
+    }
+
+    const rect = e.currentTarget.getBoundingClientRect();
+    const x = rect.left + rect.width / 2;
+    const y = rect.top + rect.height / 2;
+    const endRadius = Math.hypot(
+      Math.max(x, window.innerWidth - x),
+      Math.max(y, window.innerHeight - y)
+    );
+
+    const transition = document.startViewTransition(() => {
+      flushSync(() => {
+        applyTheme(next);
+      });
+    });
+
+    transition.ready
+      .then(() => {
+        document.documentElement.animate(
+          {
+            clipPath: [
+              `circle(0px at ${x}px ${y}px)`,
+              `circle(${endRadius}px at ${x}px ${y}px)`,
+            ],
+          },
+          {
+            duration: 500,
+            easing: 'cubic-bezier(0.22, 1, 0.36, 1)',
+            pseudoElement: '::view-transition-new(root)',
+          }
+        );
+      })
+      .catch(() => {});
   };
 
   const isDark = mounted ? theme === 'dark' : true;

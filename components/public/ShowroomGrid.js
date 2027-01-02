@@ -2,6 +2,7 @@
 
 import { useState, useEffect } from 'react';
 import DeviceViewportFrame from './DeviceViewportFrame';
+import SmartImage from '../ui/SmartImage';
 import Button from '../ui/Button';
 import { ArrowUpRight, X, Clock, Check, Eye, Info } from 'lucide-react';
 
@@ -46,11 +47,15 @@ export default function ShowroomGrid({ projects = [], onSelectProjectForQuote })
         </div>
 
         {/* Showcase Cards Grid */}
-        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6 lg:gap-8">
+        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4 lg:gap-6">
           {projects.map((p) => {
             const specs = p.specs || {};
             const showTurnaround = specs.turnaroundDays;
-            const isMobileOptimized = Boolean(p.bestViewedOnMobile || p.id === 'proj-rest-06');
+            const isMobileOptimized = Boolean(
+              p.bestViewedOnMobile ||
+                p.category?.toLowerCase().includes('qr menu') ||
+                p.id === 'proj-rest-06'
+            );
 
             return (
               <div
@@ -66,12 +71,12 @@ export default function ShowroomGrid({ projects = [], onSelectProjectForQuote })
                       setActiveModalProject(p);
                     }
                   }}
-                  className="cursor-pointer relative aspect-[16/10] bg-slate-100 dark:bg-[#070B16] border-b border-slate-200 dark:border-slate-800 overflow-hidden touch-manipulation"
+                  className="cursor-pointer relative aspect-[16/9] bg-slate-100 dark:bg-[#070B16] border-b border-slate-200 dark:border-slate-800 overflow-hidden touch-manipulation"
                   role="button"
                   tabIndex={0}
                   aria-label={`Open interactive simulator for ${p.title}`}
                 >
-                  <img
+                  <SmartImage
                     src={p.mockups?.desktop || p.image || '/projects/lumina_desktop.svg'}
                     alt={p.title}
                     loading="lazy"
@@ -81,89 +86,70 @@ export default function ShowroomGrid({ projects = [], onSelectProjectForQuote })
 
                   {/* Best Viewed on Mobile Badge Overlay */}
                   {isMobileOptimized && (
-                    <div className="absolute top-3 left-3 z-10">
-                      <span className="text-[10px] font-mono font-semibold bg-slate-950/85 text-amber-300 px-2.5 py-1 rounded-md border border-amber-500/40 shadow-sm backdrop-blur-sm flex items-center gap-1">
-                        📱 Best on Mobile
+                    <div className="absolute top-2.5 left-2.5 z-10">
+                      <span className="text-[10px] font-mono font-semibold bg-slate-950/85 text-amber-300 px-2 py-0.5 rounded-md border border-amber-500/40 shadow-sm backdrop-blur-sm flex items-center gap-1">
+                        Mobile-First
                       </span>
                     </div>
                   )}
 
                   {/* Desktop hover overlay */}
-                  <div className="hidden sm:flex absolute inset-0 bg-slate-950/50 opacity-0 group-hover:opacity-100 transition-opacity items-center justify-center backdrop-blur-[2px]">
+                  <div className="hidden sm:flex absolute inset-0 bg-slate-950/50 opacity-0 group-hover:opacity-100 transition-opacity items-center justify-center backdrop-blur-[2px] z-10">
                     <span className="text-xs font-mono bg-slate-900/95 text-white px-3.5 py-2 rounded-xl border border-slate-700 flex items-center gap-2 shadow-lg">
                       Preview Interactive Simulator <ArrowUpRight className="w-3.5 h-3.5 text-cyan-400" />
                     </span>
                   </div>
 
                   {/* Mobile-visible Simulator Pill */}
-                  <div className="sm:hidden absolute bottom-3 right-3 z-10">
-                    <span className="text-[11px] font-mono bg-slate-900/90 text-cyan-300 px-2.5 py-1.5 rounded-lg border border-slate-700/80 flex items-center gap-1.5 shadow-md backdrop-blur-sm">
+                  <div className="sm:hidden absolute bottom-2.5 right-2.5 z-10">
+                    <span className="text-[10px] font-mono bg-slate-900/90 text-cyan-300 px-2 py-1 rounded-lg border border-slate-700/80 flex items-center gap-1 shadow-md backdrop-blur-sm">
                       <Eye className="w-3 h-3 text-cyan-400" />
                       <span>Test Simulator</span>
                     </span>
                   </div>
                 </div>
 
-                {/* Card Body */}
-                <div className="p-5 sm:p-6 flex-1 flex flex-col justify-between">
+                {/* Compact Card Body */}
+                <div className="p-3.5 sm:p-4 flex-1 flex flex-col justify-between gap-2.5">
                   <div>
-                    <div className="flex items-center justify-between gap-2 mb-2">
-                      <div className="text-[11px] font-mono uppercase tracking-wider text-cyan-700 dark:text-cyan-400 font-semibold truncate">
+                    <div className="flex items-center justify-between gap-2 mb-1">
+                      <div className="text-[10px] font-mono uppercase tracking-wider text-cyan-700 dark:text-cyan-400 font-semibold truncate">
                         {p.category}
                       </div>
-                      {isMobileOptimized && (
-                        <span className="text-[10px] font-mono font-semibold px-2 py-0.5 rounded-full bg-amber-500/15 border border-amber-500/30 text-amber-600 dark:text-amber-400 shrink-0">
-                          📱 Mobile-First
+                      {showTurnaround && (
+                        <span className="text-[10px] font-mono text-slate-500 dark:text-slate-400 flex items-center gap-1 shrink-0">
+                          <Clock className="w-3 h-3 text-cyan-600 dark:text-cyan-400" />
+                          ~{specs.turnaroundDays}d
                         </span>
                       )}
                     </div>
 
-                    <h3
-                      onClick={() => setActiveModalProject(p)}
-                      className="text-lg sm:text-xl font-bold text-slate-900 dark:text-white tracking-tight mb-2 cursor-pointer hover:text-cyan-600 dark:hover:text-cyan-400 transition-colors"
-                      role="button"
-                      tabIndex={0}
-                      onKeyDown={(e) => {
-                        if (e.key === 'Enter' || e.key === ' ') {
-                          e.preventDefault();
-                          setActiveModalProject(p);
-                        }
-                      }}
-                    >
-                      {p.title}
-                    </h3>
                     <button
                       type="button"
                       onClick={() => setDescriptionModalProject(p)}
-                      className="w-full text-left group/desc mb-5 rounded-xl p-2.5 -mx-2.5 hover:bg-slate-50 dark:hover:bg-slate-800/50 active:bg-slate-100 dark:active:bg-slate-800 transition-colors touch-manipulation cursor-pointer"
+                      className="w-full text-left group/desc rounded-lg p-1 -mx-1 hover:bg-slate-50 dark:hover:bg-slate-800/40 active:bg-slate-100 dark:active:bg-slate-800 transition-colors touch-manipulation cursor-pointer"
                       aria-label={`Read full description for ${p.title}`}
                     >
-                      <p className="text-sm sm:text-base text-slate-600 dark:text-slate-300 line-clamp-2 leading-relaxed">
+                      <h3 className="text-base sm:text-lg font-bold text-slate-900 dark:text-white tracking-tight leading-snug group-hover/desc:text-cyan-600 dark:group-hover/desc:text-cyan-400 transition-colors">
+                        {p.title}
+                      </h3>
+                      <p className="mt-1 text-xs sm:text-sm text-slate-600 dark:text-slate-300 line-clamp-2 leading-snug">
                         {p.tagline || p.description}
                       </p>
-                      <span className="mt-1.5 inline-flex items-center gap-1.5 text-xs font-mono font-semibold text-cyan-600 dark:text-cyan-400 group-hover/desc:underline">
-                        <Info className="w-3.5 h-3.5 shrink-0" />
+                      <span className="mt-1 inline-flex items-center gap-1 text-[11px] font-mono font-semibold text-cyan-600 dark:text-cyan-400 group-hover/desc:underline">
+                        <Info className="w-3 h-3 shrink-0" />
                         <span>Read full description</span>
                       </span>
                     </button>
                   </div>
 
-                  {/* Footer & Action Button */}
-                  <div className="pt-4 border-t border-slate-100 dark:border-slate-800/80 space-y-3">
-                    {showTurnaround && (
-                      <div className="flex items-center justify-end text-xs sm:text-sm font-mono min-h-[24px]">
-                        <div className="flex items-center gap-1.5 text-slate-500 dark:text-slate-400 font-medium">
-                          <Clock className="w-4 h-4 text-cyan-600 dark:text-cyan-400 shrink-0" />
-                          <span>Ready in ~{specs.turnaroundDays} Days</span>
-                        </div>
-                      </div>
-                    )}
-
+                  {/* Action Button */}
+                  <div className="pt-2.5 border-t border-slate-100 dark:border-slate-800/80">
                     <Button
-                      size="md"
+                      size="sm"
                       variant="primary"
                       onClick={() => onSelectProjectForQuote?.(p)}
-                      className="w-full text-sm font-semibold py-3 min-h-[48px]"
+                      className="w-full text-xs sm:text-sm font-semibold py-2.5 min-h-[42px]"
                     >
                       Order This Website
                     </Button>
@@ -193,7 +179,9 @@ export default function ShowroomGrid({ projects = [], onSelectProjectForQuote })
                   <div className="text-[11px] font-mono uppercase tracking-widest text-cyan-400 font-semibold">
                     {activeModalProject.category} Sample
                   </div>
-                  {(activeModalProject.bestViewedOnMobile || activeModalProject.id === 'proj-rest-06') && (
+                  {(activeModalProject.bestViewedOnMobile ||
+                    activeModalProject.category?.toLowerCase().includes('qr menu') ||
+                    activeModalProject.id === 'proj-rest-06') && (
                     <span className="text-[10px] font-mono font-semibold px-2 py-0.5 rounded-full bg-amber-500/20 border border-amber-500/40 text-amber-300">
                       Best View on Mobile
                     </span>

@@ -8,6 +8,7 @@ import {
   ChevronUp,
   ClipboardCopy,
   Download,
+  ExternalLink,
   Eye,
   EyeOff,
   Inbox,
@@ -835,9 +836,9 @@ export default function AdminTelegramMiniApp() {
         )}
       </main>
 
-      {/* Bottom 3-Tab Navigation */}
+      {/* Bottom 4-Tab Navigation */}
       <nav className={`fixed bottom-0 inset-x-0 z-30 border-t backdrop-blur-md ${theme.nav}`}>
-        <div className="max-w-lg mx-auto grid grid-cols-3 h-16">
+        <div className="max-w-lg mx-auto grid grid-cols-4 h-16">
           {[
             { id: 'calc', label: 'Calculator', Icon: Calculator },
             { id: 'pricing', label: 'Pricing', Icon: SlidersHorizontal },
@@ -852,15 +853,32 @@ export default function AdminTelegramMiniApp() {
                   haptic('selection');
                   setTab(id);
                 }}
-                className={`flex flex-col items-center justify-center gap-1 text-[11px] font-bold transition-colors ${
+                className={`flex flex-col items-center justify-center gap-1 text-[10px] sm:text-[11px] font-bold transition-colors ${
                   active ? 'text-cyan-500' : theme.muted
                 }`}
               >
                 <Icon className="w-5 h-5" />
-                <span>{label}</span>
+                <span className="truncate max-w-full px-0.5">{label}</span>
               </button>
             );
           })}
+          <button
+            type="button"
+            onClick={() => {
+              haptic('light');
+              const adminUrl = 'https://main-website-portfolio-sandy.vercel.app/admin/login';
+              const tg = window?.Telegram?.WebApp;
+              if (tg?.openLink) {
+                tg.openLink(adminUrl);
+              } else {
+                window.open(adminUrl, '_blank', 'noopener,noreferrer');
+              }
+            }}
+            className={`flex flex-col items-center justify-center gap-1 text-[10px] sm:text-[11px] font-bold transition-colors hover:text-cyan-500 ${theme.muted}`}
+          >
+            <ExternalLink className="w-5 h-5" />
+            <span className="truncate max-w-full px-0.5">Admin Site</span>
+          </button>
         </div>
       </nav>
     </div>

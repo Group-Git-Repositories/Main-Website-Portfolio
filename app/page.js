@@ -55,11 +55,11 @@ export default function HomePage() {
 
       <main className="flex-1">
         <Hero hero={hero} company={company} onOpenQuote={() => handleOpenQuote(null)} />
-        <VisionMission company={company} />
         <ShowroomGrid projects={projects} onSelectProjectForQuote={handleOpenQuote} />
         <ServicesList services={services} onOpenQuote={() => handleOpenQuote(null)} />
         <DeliveryProcess />
         <PricingMatrix packages={packages} onOpenQuote={() => handleOpenQuote(null)} />
+        <VisionMission company={company} />
         <ClientTestimonials testimonials={testimonials} />
         <FAQAccordion items={faq} />
       </main>

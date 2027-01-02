@@ -48,11 +48,11 @@ export default function ClientTestimonials({ testimonials: initialTestimonials =
   }
 
   const ratingDescriptions = {
-    5: 'Exceptional (5/5) • በጣም ምርጥ',
-    4: 'Very Good (4/5) • በጣም ጥሩ',
-    3: 'Good / Average (3/5) • መካከለኛ',
-    2: 'Needs Improvement (2/5) • መሻሻል አለበት',
-    1: 'Poor (1/5) • ዝቅተኛ',
+    5: 'Exceptional (5/5)',
+    4: 'Very Good (4/5)',
+    3: 'Good / Average (3/5)',
+    2: 'Needs Improvement (2/5)',
+    1: 'Poor (1/5)',
   };
 
   const handleSubmit = async (e) => {
@@ -191,7 +191,7 @@ export default function ClientTestimonials({ testimonials: initialTestimonials =
           <div className="max-w-3xl">
             <div className="text-xs font-mono font-semibold tracking-wider text-cyan-700 dark:text-cyan-400 uppercase mb-3 flex items-center gap-2">
               <span className="inline-block w-2 h-2 rounded-full bg-cyan-500 animate-pulse" />
-              <span>የደንበኞች ምስክርነት እና ደረጃ • Testimonials & Ratings</span>
+              <span>Testimonials & Ratings</span>
             </div>
             <h2 className="text-2xl xs:text-3xl sm:text-4xl lg:text-5xl font-extrabold tracking-tight text-slate-900 dark:text-white mb-3">
               Trusted by Ethiopian Restaurants & Clients
@@ -227,25 +227,22 @@ export default function ClientTestimonials({ testimonials: initialTestimonials =
           </div>
         </div>
 
-        {/* Comment & Rating Form - Mobile-optimized inputs */}
+        {/* Comment & Rating Form - Compact */}
         {showForm && (
           <div
             id="rating-form"
-            className="mb-10 sm:mb-12 p-5 sm:p-8 rounded-2xl bg-white dark:bg-[#0E1626] border border-cyan-500/40 shadow-xl relative"
+            className="mb-8 p-4 sm:p-5 rounded-2xl bg-white dark:bg-[#0E1626] border border-cyan-500/40 shadow-lg relative"
           >
-            <div className="pb-4 mb-6 border-b border-slate-200 dark:border-slate-800">
-              <h3 className="text-base sm:text-lg font-bold text-slate-900 dark:text-white flex items-center gap-2">
-                <MessageSquare className="w-5 h-5 text-cyan-600 dark:text-cyan-400" />
-                <span>Submit Your Testimonial & Rating</span>
+            <div className="pb-3 mb-4 border-b border-slate-200 dark:border-slate-800">
+              <h3 className="text-sm sm:text-base font-bold text-slate-900 dark:text-white flex items-center gap-2">
+                <MessageSquare className="w-4 h-4 text-cyan-600 dark:text-cyan-400" />
+                <span>Leave a Rating & Comment</span>
               </h3>
-              <p className="text-sm text-slate-500 dark:text-slate-400 mt-1">
-                Select your star rating and share your experience with our services.
-              </p>
             </div>
 
             {successMsg && (
-              <div className="mb-6 p-4 rounded-xl bg-emerald-50 dark:bg-emerald-950/40 border border-emerald-200 dark:border-emerald-800/60 text-emerald-800 dark:text-emerald-300 text-sm flex items-start gap-3">
-                <CheckCircle className="w-5 h-5 text-emerald-500 shrink-0 mt-0.5" />
+              <div className="mb-4 p-3 rounded-xl bg-emerald-50 dark:bg-emerald-950/40 border border-emerald-200 dark:border-emerald-800/60 text-emerald-800 dark:text-emerald-300 text-xs sm:text-sm flex items-start gap-2.5">
+                <CheckCircle className="w-4 h-4 text-emerald-500 shrink-0 mt-0.5" />
                 <div>
                   <div className="font-bold">Review Received!</div>
                   <div className="mt-0.5">{successMsg}</div>
@@ -254,8 +251,8 @@ export default function ClientTestimonials({ testimonials: initialTestimonials =
             )}
 
             {errorMsg && (
-              <div className="mb-6 p-4 rounded-xl bg-red-50 dark:bg-red-950/40 border border-red-200 dark:border-red-800/60 text-red-800 dark:text-red-300 text-sm flex items-start gap-3">
-                <AlertCircle className="w-5 h-5 text-red-500 shrink-0 mt-0.5" />
+              <div className="mb-4 p-3 rounded-xl bg-red-50 dark:bg-red-950/40 border border-red-200 dark:border-red-800/60 text-red-800 dark:text-red-300 text-xs sm:text-sm flex items-start gap-2.5">
+                <AlertCircle className="w-4 h-4 text-red-500 shrink-0 mt-0.5" />
                 <div>
                   <div className="font-bold">Submission Error</div>
                   <div>{errorMsg}</div>
@@ -263,117 +260,84 @@ export default function ClientTestimonials({ testimonials: initialTestimonials =
               </div>
             )}
 
-            <form onSubmit={handleSubmit} className="space-y-5">
-              {/* Star Rating Picker - Min 44x44px touch target per star */}
-              <div>
-                <label className="block text-xs font-bold font-mono uppercase tracking-wider text-slate-700 dark:text-slate-300 mb-2.5">
-                  Select Rating (ደረጃ ይስጡ) <span className="text-amber-500">*</span>
-                </label>
-                <div className="flex flex-wrap items-center gap-1.5 sm:gap-2">
-                  {[1, 2, 3, 4, 5].map((starVal) => {
-                    const isSelected = starVal <= rating;
-                    return (
-                      <button
-                        key={starVal}
-                        type="button"
-                        onClick={() => setRating(starVal)}
-                        className="w-11 h-11 flex items-center justify-center p-2 focus:outline-none transition-transform hover:scale-110 active:scale-95 cursor-pointer rounded-xl touch-manipulation"
-                        title={`${starVal} Star${starVal > 1 ? 's' : ''}`}
-                      >
-                        <Star
-                          className={`w-7 h-7 sm:w-8 sm:h-8 transition-colors duration-150 ${
-                            isSelected
-                              ? 'fill-amber-400 text-amber-400'
-                              : 'fill-slate-100 text-slate-300 dark:fill-slate-800/80 dark:text-slate-600'
-                          }`}
-                        />
-                      </button>
-                    );
-                  })}
-                  <span className="mt-1 sm:mt-0 sm:ml-2 text-xs font-mono font-medium text-slate-700 dark:text-slate-300 bg-slate-100 dark:bg-slate-900 px-3.5 py-2 rounded-xl border border-slate-200 dark:border-slate-800 min-h-[44px] flex items-center">
-                    {ratingDescriptions[rating] || `${rating}/5 Stars`}
-                  </span>
-                </div>
+            <form onSubmit={handleSubmit} className="space-y-3.5">
+              {/* Star Rating Picker */}
+              <div className="flex flex-wrap items-center gap-1.5">
+                <span className="text-[11px] font-bold font-mono uppercase tracking-wider text-slate-700 dark:text-slate-300 mr-1">
+                  Rating <span className="text-amber-500">*</span>
+                </span>
+                {[1, 2, 3, 4, 5].map((starVal) => {
+                  const isSelected = starVal <= rating;
+                  return (
+                    <button
+                      key={starVal}
+                      type="button"
+                      onClick={() => setRating(starVal)}
+                      className="w-9 h-9 flex items-center justify-center focus:outline-none transition-transform hover:scale-110 active:scale-95 cursor-pointer rounded-lg touch-manipulation"
+                      title={`${starVal} Star${starVal > 1 ? 's' : ''}`}
+                    >
+                      <Star
+                        className={`w-6 h-6 transition-colors duration-150 ${
+                          isSelected
+                            ? 'fill-amber-400 text-amber-400'
+                            : 'fill-slate-100 text-slate-300 dark:fill-slate-800/80 dark:text-slate-600'
+                        }`}
+                      />
+                    </button>
+                  );
+                })}
+                <span className="ml-1 text-[11px] font-mono font-medium text-slate-600 dark:text-slate-300 bg-slate-100 dark:bg-slate-900 px-2.5 py-1 rounded-lg border border-slate-200 dark:border-slate-800">
+                  {ratingDescriptions[rating] || `${rating}/5 Stars`}
+                </span>
               </div>
 
-              {/* Name, Role & Email Inputs - 16px text-base to prevent iOS zoom */}
-              <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
-                <div>
-                  <label className="block text-xs font-mono uppercase tracking-wider text-slate-700 dark:text-slate-300 mb-1.5">
-                    Your Name (ስም)
-                  </label>
-                  <div className="relative">
-                    <User className="w-5 h-5 text-slate-400 absolute left-3.5 top-3.5 pointer-events-none" />
-                    <input
-                      type="text"
-                      autoComplete="name"
-                      placeholder="e.g. Dawit Haile"
-                      value={name}
-                      onChange={(e) => setName(e.target.value)}
-                      className="w-full pl-10 pr-3.5 py-3 rounded-xl bg-slate-50 dark:bg-slate-900 border border-slate-200 dark:border-slate-800 text-slate-900 dark:text-white text-base focus:outline-none focus:ring-2 focus:ring-cyan-500 min-h-[48px]"
-                    />
-                  </div>
-                </div>
-
-                <div>
-                  <label className="block text-xs font-mono uppercase tracking-wider text-slate-700 dark:text-slate-300 mb-1.5">
-                    Role / Restaurant Name
-                  </label>
-                  <div className="relative">
-                    <Building2 className="w-5 h-5 text-slate-400 absolute left-3.5 top-3.5 pointer-events-none" />
-                    <input
-                      type="text"
-                      placeholder="e.g. General Manager, Addis Lounge"
-                      value={role}
-                      onChange={(e) => setRole(e.target.value)}
-                      className="w-full pl-10 pr-3.5 py-3 rounded-xl bg-slate-50 dark:bg-slate-900 border border-slate-200 dark:border-slate-800 text-slate-900 dark:text-white text-base focus:outline-none focus:ring-2 focus:ring-cyan-500 min-h-[48px]"
-                    />
-                  </div>
-                </div>
-
-                <div>
-                  <label className="block text-xs font-mono uppercase tracking-wider text-slate-700 dark:text-slate-300 mb-1.5">
-                    Email <span className="text-slate-400 lowercase">(optional)</span>
-                  </label>
+              {/* Name & Role/Restaurant */}
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                <div className="relative">
+                  <User className="w-4 h-4 text-slate-400 absolute left-3 top-3 pointer-events-none" />
                   <input
-                    type="email"
-                    inputMode="email"
-                    autoComplete="email"
-                    placeholder="contact@company.com"
-                    value={email}
-                    onChange={(e) => setEmail(e.target.value)}
-                    className="w-full px-3.5 py-3 rounded-xl bg-slate-50 dark:bg-slate-900 border border-slate-200 dark:border-slate-800 text-slate-900 dark:text-white text-base focus:outline-none focus:ring-2 focus:ring-cyan-500 min-h-[48px]"
+                    type="text"
+                    autoComplete="name"
+                    placeholder="Your Name (e.g. Dawit Haile)"
+                    value={name}
+                    onChange={(e) => setName(e.target.value)}
+                    className="w-full pl-9 pr-3 py-2.5 rounded-xl bg-slate-50 dark:bg-slate-900 border border-slate-200 dark:border-slate-800 text-slate-900 dark:text-white text-sm focus:outline-none focus:ring-2 focus:ring-cyan-500 min-h-[40px]"
+                  />
+                </div>
+
+                <div className="relative">
+                  <Building2 className="w-4 h-4 text-slate-400 absolute left-3 top-3 pointer-events-none" />
+                  <input
+                    type="text"
+                    placeholder="Restaurant / Role (optional)"
+                    value={role}
+                    onChange={(e) => setRole(e.target.value)}
+                    className="w-full pl-9 pr-3 py-2.5 rounded-xl bg-slate-50 dark:bg-slate-900 border border-slate-200 dark:border-slate-800 text-slate-900 dark:text-white text-sm focus:outline-none focus:ring-2 focus:ring-cyan-500 min-h-[40px]"
                   />
                 </div>
               </div>
 
-              {/* Comment text area - 16px text to prevent iOS zoom */}
-              <div>
-                <label className="block text-xs font-bold font-mono uppercase tracking-wider text-slate-700 dark:text-slate-300 mb-1.5">
-                  Your Testimonial / Comment (ምስክርነት / አስተያየት)
-                </label>
+              {/* Comment text area + Submit */}
+              <div className="flex flex-col sm:flex-row gap-2.5 items-stretch sm:items-end">
                 <textarea
                   id="comment-input"
-                  rows={3}
-                  placeholder="Share how our Ethiopian digital menus, QR ordering, or website development impacted your operations (optional)..."
+                  rows={2}
+                  placeholder="Write a short comment about our service (optional)..."
                   value={commentText}
                   onChange={(e) => setCommentText(e.target.value)}
-                  className="w-full px-3.5 py-3 rounded-xl bg-slate-50 dark:bg-slate-900 border border-slate-200 dark:border-slate-800 text-slate-900 dark:text-white text-base focus:outline-none focus:ring-2 focus:ring-cyan-500"
+                  className="flex-1 px-3 py-2 rounded-xl bg-slate-50 dark:bg-slate-900 border border-slate-200 dark:border-slate-800 text-slate-900 dark:text-white text-sm focus:outline-none focus:ring-2 focus:ring-cyan-500"
                 />
-              </div>
-
-              <div className="flex justify-end pt-2">
                 <button
                   type="submit"
                   disabled={submitting}
-                  className="w-full sm:w-auto flex items-center justify-center gap-2 px-8 py-3.5 rounded-xl text-base font-bold text-white bg-gradient-to-r from-cyan-600 to-blue-600 hover:from-cyan-500 hover:to-blue-500 shadow-md shadow-cyan-600/20 disabled:opacity-50 transition-all cursor-pointer active:scale-95 min-h-[48px] touch-manipulation"
+                  className="sm:w-auto shrink-0 flex items-center justify-center gap-1.5 px-5 py-2.5 rounded-xl text-sm font-bold text-white bg-gradient-to-r from-cyan-600 to-blue-600 hover:from-cyan-500 hover:to-blue-500 shadow-md shadow-cyan-600/20 disabled:opacity-50 transition-all cursor-pointer active:scale-95 min-h-[42px] touch-manipulation"
                 >
                   {submitting ? (
-                    <span>Submitting Rating...</span>
+                    <span>Posting...</span>
                   ) : (
                     <>
-                      <Star className="w-4 h-4 fill-white" />
-                      <span>Post Rating & Comment</span>
+                      <Star className="w-3.5 h-3.5 fill-white" />
+                      <span>Post</span>
                     </>
                   )}
                 </button>
@@ -421,99 +385,54 @@ export default function ClientTestimonials({ testimonials: initialTestimonials =
           </button>
         </div>
 
-        {/* Testimonials & Ratings Grid - Stacks vertically on mobile */}
-        <div id="testimonials-grid" className="grid grid-cols-1 md:grid-cols-2 gap-6 lg:gap-8">
-          {visibleItems.map((t) => (
-            <div
-              key={t.id || t.name}
-              className="flex flex-col justify-between p-6 sm:p-8 rounded-2xl bg-white dark:bg-[#0E1626] border border-slate-200 dark:border-slate-800 shadow-sm hover:shadow-xl hover:border-cyan-500/50 dark:hover:border-cyan-500/50 transition-all duration-300 relative group overflow-hidden"
-            >
-              {/* Background Accent watermark */}
-              <div className="absolute top-4 right-4 text-slate-100 dark:text-slate-800/40 pointer-events-none select-none group-hover:text-cyan-500/10 transition-colors">
-                <Quote className="w-14 sm:w-16 h-14 sm:h-16 stroke-[1]" />
-              </div>
-
-              <div className="relative z-10">
-                {/* Rating Stars */}
-                <div className="flex items-center gap-1 mb-4">
-                  {[...Array(t.rating || 5)].map((_, i) => (
-                    <Star
-                      key={i}
-                      className="w-4 h-4 fill-amber-400 text-amber-400 stroke-none"
-                    />
-                  ))}
+        {/* Compact Testimonials & Ratings Grid */}
+        <div id="testimonials-grid" className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3.5 sm:gap-4">
+          {visibleItems.map((t) => {
+            const displayText = t.translation || t.quote;
+            return (
+              <div
+                key={t.id || t.name}
+                className="flex flex-col justify-between p-4 rounded-xl bg-white dark:bg-[#0E1626] border border-slate-200 dark:border-slate-800 shadow-sm hover:border-cyan-500/40 transition-colors"
+              >
+                <div className="flex items-center justify-between gap-2 mb-2">
+                  <div className="font-bold text-sm text-slate-900 dark:text-white truncate">
+                    {t.name}
+                  </div>
+                  <div className="flex items-center gap-0.5 shrink-0">
+                    {[...Array(t.rating || 5)].map((_, i) => (
+                      <Star
+                        key={i}
+                        className="w-3.5 h-3.5 fill-amber-400 text-amber-400 stroke-none"
+                      />
+                    ))}
+                  </div>
                 </div>
-
-                {/* Main Quote - Minimum 16px body font */}
-                <p className="text-base sm:text-lg text-slate-800 dark:text-slate-100 font-medium leading-relaxed mb-4">
-                  &ldquo;{t.quote}&rdquo;
+                <p className="text-xs sm:text-sm text-slate-600 dark:text-slate-300 leading-relaxed line-clamp-3">
+                  &ldquo;{displayText}&rdquo;
                 </p>
-
-                {/* English translation if present */}
-                {t.translation && (
-                  <p className="text-sm text-slate-500 dark:text-slate-400 italic leading-relaxed mb-6 pt-3 border-t border-slate-100 dark:border-slate-800/80">
-                    &ldquo;{t.translation}&rdquo;
-                  </p>
-                )}
               </div>
-
-              {/* Author & Restaurant Details */}
-              <div className="relative z-10 pt-4 border-t border-slate-100 dark:border-slate-800 flex items-center justify-between gap-3.5">
-                <div className="flex items-center gap-3.5 min-w-0">
-                  <div className="w-11 h-11 rounded-full bg-gradient-to-tr from-cyan-600 to-blue-500 text-white font-bold flex items-center justify-center text-sm shadow-md shrink-0">
-                    {t.name ? t.name.charAt(0).toUpperCase() : 'R'}
-                  </div>
-
-                  <div className="min-w-0 flex-1">
-                    <div className="font-bold text-sm sm:text-base text-slate-900 dark:text-white truncate">
-                      {t.name}
-                    </div>
-                    <div className="text-xs sm:text-sm text-cyan-700 dark:text-cyan-400 font-medium truncate">
-                      {t.role}
-                    </div>
-                    <div className="flex flex-wrap items-center gap-2 sm:gap-3 mt-1 text-xs font-mono text-slate-500 dark:text-slate-400">
-                      <span className="flex items-center gap-1 truncate">
-                        <Building2 className="w-3.5 h-3.5 text-slate-400 shrink-0" />
-                        <span className="truncate">{t.restaurant}</span>
-                      </span>
-                      {t.location && (
-                        <span className="hidden xs:flex items-center gap-1 shrink-0">
-                          <MapPin className="w-3.5 h-3.5 text-cyan-500 shrink-0" />
-                          <span>{t.location}</span>
-                        </span>
-                      )}
-                    </div>
-                  </div>
-                </div>
-
-                {t.date && (
-                  <span className="text-xs font-mono text-slate-400 shrink-0 hidden sm:block">
-                    {new Date(t.date).toLocaleDateString()}
-                  </span>
-                )}
-              </div>
-            </div>
-          ))}
+            );
+          })}
         </div>
 
         {/* Show More / Show Less Button when exceeding 4 items */}
         {hasMoreThanLimit && (
-          <div className="mt-8 sm:mt-10 flex flex-col items-center justify-center">
+          <div className="mt-6 flex flex-col items-center justify-center">
             <button
               type="button"
               onClick={handleToggleShow}
-              className="inline-flex items-center gap-2.5 px-6 py-3.5 rounded-xl text-sm sm:text-base font-bold text-slate-800 dark:text-white bg-slate-100 hover:bg-slate-200 dark:bg-slate-800/80 dark:hover:bg-slate-700/80 border border-slate-200 dark:border-slate-700 shadow-sm hover:shadow transition-all duration-200 cursor-pointer min-h-[48px] touch-manipulation group active:scale-95"
+              className="inline-flex items-center gap-2 px-5 py-2.5 rounded-xl text-sm font-bold text-slate-800 dark:text-white bg-slate-100 hover:bg-slate-200 dark:bg-slate-800/80 dark:hover:bg-slate-700/80 border border-slate-200 dark:border-slate-700 shadow-sm transition-all duration-200 cursor-pointer min-h-[42px] touch-manipulation group active:scale-95"
               aria-expanded={showAll}
             >
               {showAll ? (
                 <>
-                  <span>Show Less (ያነሰ አሳይ)</span>
+                  <span>Show Less</span>
                   <ChevronUp className="w-4 h-4 text-cyan-600 dark:text-cyan-400 group-hover:-translate-y-0.5 transition-transform" />
                 </>
               ) : (
                 <>
                   <span>
-                    Show More ({displayedItems.length - INITIAL_VISIBLE_COUNT} more) • ተጨማሪ ይመልከቱ
+                    Show More ({displayedItems.length - INITIAL_VISIBLE_COUNT} more)
                   </span>
                   <ChevronDown className="w-4 h-4 text-cyan-600 dark:text-cyan-400 group-hover:translate-y-0.5 transition-transform" />
                 </>
